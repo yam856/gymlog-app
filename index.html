@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no"/>
+<title>GymLog</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  body { background:#0a0a0a; font-family:'Segoe UI',sans-serif; -webkit-tap-highlight-color:transparent; }
+  .card  { background:#141414; border:1px solid #2a2a2a; }
+  .accent { color:#f97316; }
+  .ltr-val { direction:ltr; display:inline-block; unicode-bidi:embed; }
+  .timer-ring { transform:rotate(-90deg); transform-origin:center; }
+  #feedbackOverlay,#addExModal { backdrop-filter:blur(6px); }
+  input,select { background:#1c1c1c; border:1px solid #3a3a3a; color:#fff;
+    border-radius:.75rem; padding:.65rem .85rem; width:100%; outline:none; -webkit-appearance:none; }
+  input:focus,select:focus { border-color:#f97316; }
+  input::placeholder { color:#555; }
+  .nav-btn     { display:flex; flex-direction:column; align-items:center; gap:2px;
+                 flex:1; padding:.6rem 0; transition:color .15s; }
+  .nav-on      { color:#f97316; }
+  .nav-off     { color:#52525b; }
+  .vol-bar     { transition:width .75s cubic-bezier(.4,0,.2,1); }
+</style>
+</head>
+<body class="text-white min-h-screen" style="padding-bottom:72px">
+
+<!-- ══════════════════════════════ HEADER ════════════════════════════════════ -->
+<header class="sticky top-0 z-10 bg-black/95 backdrop-blur border-b border-zinc-800 px-4 py-3 flex items-center justify-between">
+  <span class="text-lg font-bold accent">💪 GymLog</span>
+  <!-- day nav — hidden on dashboard / settings -->
+  <div id="dayNav" class="flex items-center gap-1">
+    <button onclick="changeDay(-1)" class="w-9 h-9 flex items-center justify-center text-zinc-400 hover:text-white text-xl">‹</button>
+    <span id="dayLabel" class="text-sm font-bold text-white min-w-[72px] text-center"></span>
+    <button onclick="changeDay(1)"  class="w-9 h-9 flex items-center justify-center text-zinc-400 hover:text-white text-xl">›</button>
+  </div>
+  <div id="viewTitle" class="hidden text-sm font-semibold text-zinc-300"></div>
+</header>
+
+<!-- ══════════════════════════════ WORKOUT VIEW ══════════════════════════════ -->
+<div id="workoutView">
+  <p id="daySubLabel" class="text-xs text-zinc-500 text-center py-2"></p>
+  <main class="px-3 space-y-3" id="exerciseList"></main>
+  <div class="px-3 mt-4 mb-3">
+    <button onclick="openAddModal()"
+      class="w-full py-4 rounded-2xl border-2 border-dashed border-zinc-700
+             hover:border-orange-500 hover:text-orange-400 text-zinc-500 font-semibold text-sm transition-colors">
+      ＋ הוספת תרגיל מותאם אישית
+    </button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════ DASHBOARD VIEW ════════════════════════════ -->
+<div id="dashboardView" class="hidden px-3 pt-4 pb-4 space-y-3"></div>
+
+<!-- ══════════════════════════════ SETTINGS VIEW ═════════════════════════════ -->
+<div id="settingsView" class="hidden px-3 pt-4 pb-4 space-y-4">
+
+  <!-- Backup -->
+  <div class="card rounded-2xl p-4 space-y-3">
+    <p class="text-xs text-zinc-500 font-semibold uppercase tracking-wider">יצוא / יבוא גיבוי</p>
+    <button onclick="exportJSON()"
+      class="w-full py-3 rounded-xl bg-blue-950/60 border border-blue-700 text-blue-300 font-semibold text-sm active:scale-95 transition-transform">
+      📤 יצוא גיבוי JSON
+    </button>
+    <label class="block w-full py-3 rounded-xl bg-green-950/60 border border-green-700 text-green-300 font-semibold text-sm text-center cursor-pointer active:scale-95 transition-transform">
+      📥 יבוא גיבוי JSON
+      <input type="file" accept=".json" onchange="importJSON(event)" class="hidden"/>
+    </label>
+  </div>
+
+  <!-- Stats -->
+  <div class="card rounded-2xl p-4 space-y-1.5">
+    <p class="text-xs text-zinc-500 font-semibold uppercase tracking-wider mb-2">סטטיסטיקה</p>
+    <div id="statsBlock" class="text-sm text-zinc-300 space-y-1"></div>
+  </div>
+
+  <!-- Danger zone -->
+  <div class="card rounded-2xl p-4">
+    <p class="text-xs text-zinc-500 font-semibold uppercase tracking-wider mb-3">מתקדם</p>
+    <button onclick="confirmReset()"
+      class="w-full py-3 rounded-xl bg-red-950/50 border border-red-800 text-red-400 font-semibold text-sm active:scale-95 transition-transform">
+      🗑 איפוס כל הנתונים
+    </button>
+  </div>
+
+</div>
+
+<!-- ══════════════════════════════ BOTTOM NAV ════════════════════════════════ -->
+<nav class="fixed bottom-0 inset-x-0 z-20 bg-black/95 backdrop-blur border-t border-zinc-800 flex">
+  <button id="navW" onclick="switchView('workout')"   class="nav-btn nav-on">
+    <span class="text-2xl">🏋</span><span class="text-[11px] font-semibold">אימון</span>
+  </button>
+  <button id="navD" onclick="switchView('dashboard')" class="nav-btn nav-off">
+    <span class="text-2xl">📊</span><span class="text-[11px] font-semibold">נפח</span>
+  </button>
+  <button id="navS" onclick="switchView('settings')"  class="nav-btn nav-off">
+    <span class="text-2xl">⚙️</span><span class="text-[11px] font-semibold">הגדרות</span>
+  </button>
+</nav>
+
+<!-- ══════════════════════════════ REST TIMER ════════════════════════════════ -->
+<!-- z-30 so it appears above the bottom nav when active -->
+<div id="timerPanel" class="hidden fixed bottom-[72px] inset-x-0 z-30
+     bg-zinc-950/99 border-t border-zinc-800 px-4 pt-3 pb-5 flex flex-col items-center gap-2">
+  <p class="text-xs text-zinc-500 tracking-widest uppercase">מנוחה</p>
+  <div class="relative w-24 h-24">
+    <svg class="w-24 h-24" viewBox="0 0 112 112">
+      <circle cx="56" cy="56" r="50" fill="none" stroke="#2a2a2a" stroke-width="7"/>
+      <circle id="timerRing" cx="56" cy="56" r="50" fill="none" stroke="#f97316"
+        stroke-width="7" stroke-linecap="round" stroke-dasharray="314" stroke-dashoffset="0"
+        class="timer-ring" style="transition:stroke-dashoffset 1s linear"/>
+    </svg>
+    <span id="timerText" class="absolute inset-0 flex items-center justify-center text-2xl font-bold ltr-val">2:00</span>
+  </div>
+  <div class="flex gap-3">
+    <button onclick="adjustTimer(-30)" class="bg-zinc-800 text-white font-bold px-5 py-2.5 rounded-xl text-sm active:scale-95 transition-transform">−30s</button>
+    <button onclick="skipTimer()"      class="bg-zinc-700 text-white font-bold px-7 py-2.5 rounded-xl text-sm active:scale-95 transition-transform">דלג</button>
+    <button onclick="adjustTimer(30)"  class="bg-zinc-800 text-white font-bold px-5 py-2.5 rounded-xl text-sm active:scale-95 transition-transform">+30s</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════ FEEDBACK OVERLAY ══════════════════════════ -->
+<div id="feedbackOverlay" class="hidden fixed inset-0 bg-black/75 z-40 flex items-end justify-center pb-[80px] px-4">
+  <div class="card rounded-2xl w-full max-w-sm p-5 space-y-2.5">
+    <p class="text-center text-base font-semibold text-zinc-200 pb-1">איך היה הסט?</p>
+    <button onclick="logFeedback('very_hard')" class="w-full py-4 rounded-xl text-sm font-bold active:scale-95 transition-transform bg-red-950/70    border border-red-600    text-red-300">   🔴 קשה מאוד — להוריד משקל</button>
+    <button onclick="logFeedback('hard')"      class="w-full py-4 rounded-xl text-sm font-bold active:scale-95 transition-transform bg-orange-950/70  border border-orange-500  text-orange-300">🟠 קשה — חסרו 1-2 חזרות</button>
+    <button onclick="logFeedback('perfect')"   class="w-full py-4 rounded-xl text-sm font-bold active:scale-95 transition-transform bg-green-950/70   border border-green-500   text-green-300"> 🟢 מדויק — קשה אבל סיימתי</button>
+    <button onclick="logFeedback('easy')"      class="w-full py-4 rounded-xl text-sm font-bold active:scale-95 transition-transform bg-blue-950/70    border border-blue-500    text-blue-300">  🔵 קל — נעלה קצת משקל</button>
+    <button onclick="logFeedback('very_easy')" class="w-full py-4 rounded-xl text-sm font-bold active:scale-95 transition-transform bg-purple-950/70  border border-purple-500  text-purple-300">🟣 קל מאוד — נעלה הרבה משקל</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════ ADD EXERCISE MODAL ════════════════════════ -->
+<div id="addExModal" class="hidden fixed inset-0 bg-black/80 z-40 flex items-center justify-center px-4">
+  <div class="card rounded-2xl w-full max-w-sm p-5 space-y-4">
+    <div class="flex items-center justify-between">
+      <h3 class="font-bold text-base">הוספת תרגיל מותאם אישית</h3>
+      <button onclick="closeAddModal()" class="text-zinc-500 hover:text-white text-xl w-8 h-8 flex items-center justify-center">✕</button>
+    </div>
+    <div class="space-y-3">
+      <input id="newExName"   type="text"   placeholder="שם התרגיל"/>
+      <input id="newExWeight" type="text"   placeholder="משקל (85kg / 30kg/hand / BW)"/>
+      <div class="flex gap-2">
+        <input id="newExSets" type="number" placeholder="סטים" min="1" max="10" style="width:50%"/>
+        <input id="newExReps" type="text"   placeholder="חזרות" style="width:50%"/>
+      </div>
+      <input id="newExNote"   type="text"   placeholder="הערה — RIR, זמן וכו'"/>
+      <select id="newExDay">
+        <option value="0">Upper A — דחיפה + משיכה כבדה</option>
+        <option value="1">Lower A — סקוואט + ליבה</option>
+        <option value="2">Upper B — דחיפה + משיכה נפח</option>
+        <option value="3">Lower B — לחיצת רגליים + ליבה</option>
+      </select>
+      <select id="newExGroup">
+        <option value="push">דחיפה (Push)</option>
+        <option value="pull">משיכה (Pull)</option>
+        <option value="legs">רגליים (Legs)</option>
+        <option value="core">ליבה (Core)</option>
+      </select>
+    </div>
+    <div class="flex gap-3 pt-1">
+      <button onclick="closeAddModal()"      class="flex-1 py-3 rounded-xl bg-zinc-800 text-zinc-300 font-semibold text-sm active:scale-95 transition-transform">ביטול</button>
+      <button onclick="saveCustomExercise()" class="flex-1 py-3 rounded-xl bg-orange-500 text-white font-bold text-sm active:scale-95 transition-transform">שמור</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════════════
+  SCRIPT
+══════════════════════════════════════════════════════════════════════════ -->
+<script>
+
+// ─── EXERCISE BANK ────────────────────────────────────────────────────────────
+
+const DEFAULT_EXERCISES = [
+  // 0 · Upper A ─ Heavy Push + Heavy Pull
+  [
+    { id:'bench',      name:'לחיצת חזה במוט',                     weight:'85kg',        sets:3, reps:'8',         note:'RIR 1.5' },
+    { id:'ohp',        name:'לחיצת כתפיים בעמידה',                weight:'50kg',        sets:3, reps:'6',         note:'RIR 2'   },
+    { id:'pullups',    name:'מתח עם משקל',                         weight:'BW+10kg',     sets:3, reps:'8',         note:'RIR 1'   },
+    { id:'bbrow',      name:'חתירה עם מוט',                        weight:'70kg',        sets:3, reps:'8',         note:'RIR 2'   },
+    { id:'wbarcurls',  name:'כפיפת מרפקים במוט W',                weight:'35kg',        sets:3, reps:'12',        note:'RIR 1'   },
+    { id:'pushdowns',  name:'פשיטת מרפקים בפולי עליון',           weight:'25kg',        sets:3, reps:'12',        note:'RIR 1'   },
+  ],
+  // 1 · Lower A ─ Squat Focus + Core + LISS
+  [
+    { id:'squat',      name:'סקוואט אחורי',                        weight:'100kg',       sets:3, reps:'6',         note:'RIR 2'   },
+    { id:'rdl',        name:'דדליפט רומני',                        weight:'90kg',        sets:3, reps:'10',        note:'RIR 2'   },
+    { id:'legext',     name:'פשיטת ברכיים במכונה',                 weight:'60kg',        sets:3, reps:'12',        note:''        },
+    { id:'revcrunch',  name:'כפיפות בטן בשיפוע הפוך',             weight:'BW',          sets:3, reps:'15',        note:''        },
+    { id:'hangraiser', name:'הנפות רגליים בתלייה',                 weight:'BW',          sets:3, reps:'12',        note:''        },
+    { id:'plank',      name:'פלאנק',                               weight:'BW',          sets:3, reps:'60s',       note:''        },
+    { id:'liss',       name:'ריצה קלה',                            weight:'—',           sets:1, reps:'20-30 דק׳', note:'LISS'    },
+  ],
+  // 2 · Upper B ─ Volume Push + Volume Pull
+  [
+    { id:'incdbpress', name:'לחיצת חזה דמבלים בשיפוע חיובי',     weight:'30kg/hand',   sets:3, reps:'10',        note:'RIR 1.5' },
+    { id:'decline',    name:'לחיצת חזה במכונה שיפוע שלילי',      weight:'75kg',        sets:3, reps:'10',        note:''        },
+    { id:'lateraise',  name:'הרחקת זרועות לצדדים',                weight:'12.5kg/hand', sets:3, reps:'15',        note:'RIR 0'   },
+    { id:'dips',       name:'מקבילים',                             weight:'BW',          sets:3, reps:'10',        note:''        },
+    { id:'latpull',    name:'משיכת פולי עליון',                    weight:'65kg',        sets:3, reps:'10',        note:''        },
+    { id:'facepull',   name:'פייס פולס',                           weight:'20kg',        sets:3, reps:'15',        note:''        },
+    { id:'incdbcurl',  name:'כפיפת מרפקים דמבלים בשיפוע',        weight:'14kg/hand',   sets:3, reps:'12',        note:''        },
+    { id:'hammer',     name:'כפיפת מרפקים פטישים',                weight:'16kg/hand',   sets:3, reps:'12',        note:''        },
+    { id:'overtri',    name:'פשיטת מרפקים מעבר לראש בכבל',       weight:'20kg',        sets:3, reps:'12',        note:''        },
+  ],
+  // 3 · Lower B ─ Leg Press Focus + Core + LISS
+  [
+    { id:'legpress',   name:'לחיצת רגליים',                        weight:'180kg',       sets:3, reps:'10',        note:''        },
+    { id:'rdl',        name:'דדליפט רומני',                        weight:'90kg',        sets:3, reps:'10',        note:'RIR 2'   },
+    { id:'legext',     name:'פשיטת ברכיים במכונה',                 weight:'60kg',        sets:3, reps:'12',        note:''        },
+    { id:'revcrunch',  name:'כפיפות בטן בשיפוע הפוך',             weight:'BW',          sets:3, reps:'15',        note:''        },
+    { id:'hangraiser', name:'הנפות רגליים בתלייה',                 weight:'BW',          sets:3, reps:'12',        note:''        },
+    { id:'plank',      name:'פלאנק',                               weight:'BW',          sets:3, reps:'60s',       note:''        },
+    { id:'liss',       name:'ריצה קלה',                            weight:'—',           sets:1, reps:'20-30 דק׳', note:'LISS'    },
+  ]
+];
+
+const DAY_LABELS    = ['Upper A','Lower A','Upper B','Lower B'];
+const DAY_SUBLABELS = [
+  'דחיפה כבדה · משיכה כבדה',
+  'סקוואט · ליבה · קרדיו',
+  'דחיפה נפח · משיכה נפח',
+  'לחיצת רגליים · ליבה · קרדיו'
+];
+
+// muscle-group lookup by exercise ID
+const GROUP_MAP = {
+  bench:'push', ohp:'push', incdbpress:'push', decline:'push',
+  lateraise:'push', dips:'push', pushdowns:'push', overtri:'push',
+  pullups:'pull', bbrow:'pull', latpull:'pull', facepull:'pull',
+  wbarcurls:'pull', incdbcurl:'pull', hammer:'pull',
+  squat:'legs', rdl:'legs', legpress:'legs', legext:'legs',
+  revcrunch:'core', hangraiser:'core', plank:'core', liss:'core'
+};
+
+// Target sets/week based on the full 4-day programme plan
+// Upper A push(9) + Upper B push(15) = 24; Pull A(9)+B(12)=21; Legs A(9)+B(9)=18; Core A+B=20
+const SET_TARGETS = { push: 24, pull: 21, legs: 18, core: 20 };
+
+// ─── STATE ────────────────────────────────────────────────────────────────────
+let state = JSON.parse(localStorage.getItem('gymlog_v2') || 'null') || {
+  dayIndex: 0, log: [], pr: {}, customExercises: { 0:[], 1:[], 2:[], 3:[] }
+};
+if (!state.customExercises) state.customExercises = { 0:[], 1:[], 2:[], 3:[] };
+
+let pendingSet     = null;
+let timerInterval  = null;
+let timerTotal     = 120;
+let timerRemaining = 120;
+let currentView    = 'workout';
+
+const save     = () => localStorage.setItem('gymlog_v2', JSON.stringify(state));
+const todayKey = () => new Date().toDateString();
+
+// ─── HELPERS ──────────────────────────────────────────────────────────────────
+const getExercises  = d => [...DEFAULT_EXERCISES[d], ...(state.customExercises[d] || [])];
+const doneSetsToday = id => state.log.filter(l => l.exerciseId === id && l.date === todayKey()).length;
+
+function getGroup(exId) {
+  if (GROUP_MAP[exId]) return GROUP_MAP[exId];
+  for (let d = 0; d < 4; d++) {
+    const cx = (state.customExercises[d] || []).find(e => e.id === exId);
+    if (cx) return cx.group || 'push';
+  }
+  return 'push';
+}
+
+function changeDay(delta) {
+  state.dayIndex = ((state.dayIndex + delta) % 4 + 4) % 4;
+  save(); render();
+}
+
+// ─── VIEW SWITCHING ───────────────────────────────────────────────────────────
+const VIEW_TITLES = { workout: '', dashboard: 'נפח שבועי', settings: 'הגדרות' };
+
+function switchView(v) {
+  currentView = v;
+  ['workout','dashboard','settings'].forEach(n => {
+    document.getElementById(n + 'View').classList.toggle('hidden', n !== v);
+    const btn = document.getElementById('nav' + n[0].toUpperCase());
+    btn.className = `nav-btn ${n === v ? 'nav-on' : 'nav-off'}`;
+  });
+  const isW = v === 'workout';
+  document.getElementById('dayNav').style.visibility   = isW ? 'visible' : 'hidden';
+  document.getElementById('viewTitle').classList.toggle('hidden', isW);
+  document.getElementById('viewTitle').textContent = VIEW_TITLES[v] || '';
+  if (v === 'dashboard') renderDashboard();
+  if (v === 'settings')  renderStats();
+}
+
+// ─── WORKOUT RENDER ───────────────────────────────────────────────────────────
+function render() {
+  const d = state.dayIndex;
+  document.getElementById('dayLabel').textContent    = DAY_LABELS[d];
+  document.getElementById('daySubLabel').textContent = DAY_SUBLABELS[d];
+
+  const container = document.getElementById('exerciseList');
+  container.innerHTML = '';
+
+  getExercises(d).forEach(ex => {
+    const done    = doneSetsToday(ex.id);
+    const allDone = done >= ex.sets;
+    const pr      = state.pr[ex.id];
+    const isCardio = ex.weight === '—';
+
+    const prBadge = pr
+      ? `<span class="ltr-val text-xs bg-orange-500/20 text-orange-400 border border-orange-500/40 rounded-full px-2 py-0.5 shrink-0">PR: ${pr.weight}</span>`
+      : '';
+
+    let setButtons;
+    if (isCardio) {
+      const ok = done >= 1;
+      setButtons = `
+        <button onclick="completeSet('${ex.id}',1,${d})"
+          class="w-full h-14 rounded-xl font-bold text-sm border transition-all active:scale-95
+          ${ok ? 'bg-green-800/60 border-green-600 text-green-300' : 'bg-zinc-800/80 border-zinc-700 text-zinc-300 hover:border-orange-500'}">
+          ${ok ? '✓ בוצע' : 'סמן כבוצע'}
+        </button>`;
+    } else {
+      setButtons = Array.from({ length: ex.sets }, (_, i) => {
+        const isDone = i < done;
+        return `<button onclick="completeSet('${ex.id}',${i+1},${d})"
+          class="flex-1 h-14 rounded-xl font-bold text-sm border transition-all active:scale-95
+          ${isDone ? 'bg-green-800/60 border-green-600 text-green-300' : 'bg-zinc-800/80 border-zinc-700 text-zinc-300 hover:border-orange-500'}">
+          סט ${i+1}${isDone ? '<br><span class="text-xs font-normal">✓</span>' : ''}
+        </button>`;
+      }).join('');
+    }
+
+    const card = document.createElement('div');
+    card.className = `card rounded-2xl p-4 space-y-3 transition-opacity duration-300 ${allDone ? 'opacity-50' : ''}`;
+    card.innerHTML = `
+      <div class="flex items-start justify-between gap-2">
+        <div class="flex-1 min-w-0">
+          <h2 class="font-bold text-[15px] leading-tight">${ex.name}</h2>
+          <p class="text-xs text-zinc-500 mt-1 flex flex-wrap items-center gap-x-1.5">
+            <span>${ex.sets}×${ex.reps}</span>
+            ${ex.weight !== '—' ? `<span class="text-zinc-700">·</span><span class="ltr-val">${ex.weight}</span>` : ''}
+            ${ex.note ? `<span class="text-zinc-700">·</span><span>${ex.note}</span>` : ''}
+          </p>
+        </div>
+        ${prBadge}
+      </div>
+      <div class="flex gap-2">${setButtons}</div>`;
+    container.appendChild(card);
+  });
+}
+
+// ─── SET COMPLETION ───────────────────────────────────────────────────────────
+function completeSet(exId, setNum, dayIdx) {
+  if (setNum <= doneSetsToday(exId)) return;
+  pendingSet = { exerciseId: exId, setNum, dayIdx };
+  document.getElementById('feedbackOverlay').classList.remove('hidden');
+}
+
+function logFeedback(feedback) {
+  if (!pendingSet) return;
+  const { exerciseId, setNum, dayIdx } = pendingSet;
+  const ex = getExercises(dayIdx).find(e => e.id === exerciseId);
+  state.log.push({
+    date: todayKey(), exerciseId, set: setNum,
+    weight: ex?.weight ?? '?', reps: ex?.reps ?? '?',
+    group: getGroup(exerciseId), feedback, dayIdx
+  });
+  if (ex && ex.weight !== 'BW' && ex.weight !== '—')
+    state.pr[exerciseId] = { weight: ex.weight, reps: ex.reps, date: todayKey() };
+  save();
+  document.getElementById('feedbackOverlay').classList.add('hidden');
+  pendingSet = null;
+  startTimer(timerTotal);
+  render();
+}
+
+// ─── TIMER ────────────────────────────────────────────────────────────────────
+function startTimer(s) {
+  clearInterval(timerInterval);
+  timerTotal = timerRemaining = s;
+  document.getElementById('timerPanel').classList.remove('hidden');
+  updateTimerUI();
+  timerInterval = setInterval(() => {
+    if (--timerRemaining <= 0) {
+      timerRemaining = 0;
+      clearInterval(timerInterval);
+      if (navigator.vibrate) navigator.vibrate([200,100,200]);
+      setTimeout(() => document.getElementById('timerPanel').classList.add('hidden'), 1000);
+    }
+    updateTimerUI();
+  }, 1000);
+}
+
+function updateTimerUI() {
+  const m = Math.floor(timerRemaining / 60), s = timerRemaining % 60;
+  document.getElementById('timerText').textContent = `${m}:${String(s).padStart(2,'0')}`;
+  document.getElementById('timerRing').style.strokeDashoffset = 314 * (1 - timerRemaining / timerTotal);
+}
+
+function adjustTimer(d) {
+  timerTotal     = Math.max(10, timerTotal     + d);
+  timerRemaining = Math.max(10, timerRemaining + d);
+  updateTimerUI();
+}
+
+function skipTimer() {
+  clearInterval(timerInterval);
+  document.getElementById('timerPanel').classList.add('hidden');
+}
+
+// ─── VOLUME DASHBOARD ─────────────────────────────────────────────────────────
+//
+// Volume = Sets × Reps × Weight(kg).
+// Bars show ACTUAL vs TARGET sets per week — so even BW exercises count.
+// Tonnage numbers are displayed for reference alongside.
+//
+// parseWeightKg handles:
+//   "85kg" → 85   |   "30kg/hand" → 60   |   "12.5kg/hand" → 25
+//   "BW+10kg" → 10   |   "BW" / "—" → 0
+
+function parseWeightKg(w) {
+  if (!w || w === 'BW' || w === '—') return 0;
+  if (w.includes('/hand')) return (parseFloat(w) || 0) * 2;
+  if (w.startsWith('BW+')) return parseFloat(w.replace('BW+','')) || 0;
+  return parseFloat(w) || 0;
+}
+
+function parseRepsNum(r) { const n = parseInt(r); return isNaN(n) ? 0 : n; }
+
+// weeksAgo=0 → last 7 days rolling;  weeksAgo=1 → prior 7 days
+function getWeekStats(weeksAgo = 0) {
+  const today = new Date();
+  const tons = { push:0, pull:0, legs:0, core:0 };
+  const sets = { push:0, pull:0, legs:0, core:0 };
+  state.log.forEach(e => {
+    const diff = Math.floor((today - new Date(e.date)) / 86400000);
+    if (diff < weeksAgo*7 || diff >= (weeksAgo+1)*7) return;
+    const g = e.group || GROUP_MAP[e.exerciseId];
+    if (!g || !(g in tons)) return;
+    sets[g]++;
+    tons[g] += parseWeightKg(e.weight) * parseRepsNum(e.reps);
+  });
+  return { tons, sets };
+}
+
+const fmtTon = n => n >= 1000 ? (n/1000).toFixed(1)+'k' : String(Math.round(n));
+
+function deltaHtml(curr, prev) {
+  if (!prev) return '';
+  const p = Math.round((curr - prev) / prev * 100);
+  if (p > 0) return `<span class="text-xs font-bold text-green-400 ltr-val">↑ +${p}%</span>`;
+  if (p < 0) return `<span class="text-xs font-bold text-red-400 ltr-val">↓ ${p}%</span>`;
+  return `<span class="text-xs text-zinc-500 ltr-val">= 0%</span>`;
+}
+
+function renderDashboard() {
+  const W  = getWeekStats(0);
+  const LW = getWeekStats(1);
+
+  const GROUPS = [
+    { key:'push', label:'דחיפה', en:'Push', bar:'bg-orange-500', ghost:'bg-orange-400/25', text:'text-orange-400', border:'border-orange-500/20' },
+    { key:'pull', label:'משיכה', en:'Pull', bar:'bg-blue-500',   ghost:'bg-blue-400/25',   text:'text-blue-400',   border:'border-blue-500/20'   },
+    { key:'legs', label:'רגליים',en:'Legs', bar:'bg-green-500',  ghost:'bg-green-400/25',  text:'text-green-400',  border:'border-green-500/20'  },
+    { key:'core', label:'ליבה',  en:'Core', bar:'bg-purple-500', ghost:'bg-purple-400/25', text:'text-purple-400', border:'border-purple-500/20' },
+  ];
+
+  const totalTon  = Object.values(W.tons).reduce((a,b)=>a+b,0);
+  const totalTonL = Object.values(LW.tons).reduce((a,b)=>a+b,0);
+  const totalSets = Object.values(W.sets).reduce((a,b)=>a+b,0);
+
+  let html = `
+    <!-- ── Total summary card ── -->
+    <div class="card rounded-2xl p-4">
+      <p class="text-xs text-zinc-500 uppercase tracking-wider mb-2">סיכום שבועי · 7 ימים אחרונים</p>
+      <div class="flex items-end gap-2 mb-1">
+        <span class="text-4xl font-bold accent ltr-val">${fmtTon(totalTon)}</span>
+        <span class="text-zinc-500 text-sm mb-1">ק״ג נפח</span>
+        <span class="mr-2 mb-1">${deltaHtml(totalTon, totalTonL)}</span>
+      </div>
+      <p class="text-xs text-zinc-600"><span class="ltr-val">${totalSets}</span> סטים הושלמו השבוע</p>
+    </div>`;
+
+  if (totalTon === 0 && totalTonL === 0) {
+    html += `
+      <div class="card rounded-2xl p-10 text-center space-y-3">
+        <div class="text-5xl">📊</div>
+        <p class="font-semibold text-zinc-400">אין נתונים לשבוע הנוכחי</p>
+        <p class="text-sm text-zinc-600">סמן סטים באימון כדי לראות<br/>את הנפח השבועי שלך כאן</p>
+      </div>`;
+    document.getElementById('dashboardView').innerHTML = html;
+    return;
+  }
+
+  GROUPS.forEach(g => {
+    const currTon  = W.tons[g.key];
+    const prevTon  = LW.tons[g.key];
+    const currSets = W.sets[g.key];
+    const prevSets = LW.sets[g.key];
+    const target   = SET_TARGETS[g.key];
+
+    // progress bar = actual / target capped at 100%
+    const pctActual = Math.min(100, Math.round(currSets / target * 100));
+    const pctLast   = Math.min(100, Math.round(prevSets / target * 100));
+    const reached   = currSets >= target;
+
+    html += `
+      <div class="card rounded-2xl p-4 border ${g.border} space-y-3">
+
+        <!-- row 1: name + tonnage + delta -->
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="font-bold ${g.text}">${g.label}</span>
+            <span class="text-xs text-zinc-600">${g.en}</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-sm font-bold ltr-val">${fmtTon(currTon)} ק״ג</span>
+            ${deltaHtml(currTon, prevTon)}
+          </div>
+        </div>
+
+        <!-- row 2: sets progress bar vs weekly target -->
+        <div>
+          <div class="flex justify-between text-xs mb-1.5">
+            <span class="text-zinc-500">יעד שבועי</span>
+            <span class="${reached ? 'text-green-400 font-bold' : 'text-zinc-400'} ltr-val">
+              ${currSets} / ${target} סטים${reached ? ' ✓' : ''}
+            </span>
+          </div>
+          <!-- actual bar -->
+          <div class="w-full bg-zinc-800 rounded-full h-3 overflow-hidden mb-1.5" dir="ltr">
+            <div class="${g.bar} h-3 rounded-full vol-bar" style="width:0" data-target="${pctActual}%"></div>
+          </div>
+          <!-- last week ghost bar -->
+          ${prevSets > 0 ? `
+          <div class="w-full bg-zinc-800/40 rounded-full h-1.5 overflow-hidden" dir="ltr">
+            <div class="${g.ghost} h-1.5 rounded-full vol-bar" style="width:0" data-target="${pctLast}%"></div>
+          </div>
+          <p class="text-xs text-zinc-700 mt-1">שבוע שעבר: <span class="ltr-val">${prevSets}</span> סטים · <span class="ltr-val">${fmtTon(prevTon)}</span> ק״ג</p>
+          ` : '<p class="text-xs text-zinc-700">אין נתונים לשבוע שעבר</p>'}
+        </div>
+
+      </div>`;
+  });
+
+  document.getElementById('dashboardView').innerHTML = html;
+
+  // Animate bars in after paint (from width:0 to data-target)
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    document.querySelectorAll('#dashboardView .vol-bar').forEach(el => {
+      el.style.width = el.dataset.target;
+    });
+  }));
+}
+
+// ─── ADD CUSTOM EXERCISE ──────────────────────────────────────────────────────
+function openAddModal() {
+  document.getElementById('newExDay').value = state.dayIndex;
+  document.getElementById('addExModal').classList.remove('hidden');
+}
+
+function closeAddModal() {
+  document.getElementById('addExModal').classList.add('hidden');
+  ['newExName','newExWeight','newExSets','newExReps','newExNote'].forEach(id =>
+    document.getElementById(id).value = '');
+}
+
+function saveCustomExercise() {
+  const name   = document.getElementById('newExName').value.trim();
+  const weight = document.getElementById('newExWeight').value.trim() || 'BW';
+  const sets   = parseInt(document.getElementById('newExSets').value) || 3;
+  const reps   = document.getElementById('newExReps').value.trim()    || '10';
+  const note   = document.getElementById('newExNote').value.trim();
+  const dayIdx = parseInt(document.getElementById('newExDay').value);
+  const group  = document.getElementById('newExGroup').value;
+  if (!name) { alert('נא למלא שם תרגיל'); return; }
+  state.customExercises[dayIdx].push({ id:'cx_'+Date.now(), name, weight, sets, reps, note, group, custom:true });
+  save(); closeAddModal(); state.dayIndex = dayIdx; render();
+}
+
+// ─── SETTINGS ─────────────────────────────────────────────────────────────────
+function renderStats() {
+  const total   = state.log.length;
+  const days    = new Set(state.log.map(l => l.date)).size;
+  const prs     = Object.keys(state.pr).length;
+  const perfect = state.log.filter(l => l.feedback === 'perfect').length;
+  const pct     = total ? Math.round(perfect / total * 100) : 0;
+  document.getElementById('statsBlock').innerHTML = `
+    <div class="flex justify-between py-1.5 border-b border-zinc-800">
+      <span class="text-zinc-500">סה״כ סטים</span><span class="ltr-val">${total}</span></div>
+    <div class="flex justify-between py-1.5 border-b border-zinc-800">
+      <span class="text-zinc-500">ימי אימון</span><span class="ltr-val">${days}</span></div>
+    <div class="flex justify-between py-1.5 border-b border-zinc-800">
+      <span class="text-zinc-500">שיאים אישיים</span><span class="ltr-val">${prs}</span></div>
+    <div class="flex justify-between py-1.5">
+      <span class="text-zinc-500">סטים מדויקים</span>
+      <span class="ltr-val text-green-400">${pct}%</span></div>`;
+}
+
+function exportJSON() {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}));
+  Object.assign(document.createElement('a'),
+    { href: url, download:`gymlog_${new Date().toISOString().slice(0,10)}.json` }).click();
+  URL.revokeObjectURL(url);
+}
+
+function importJSON(e) {
+  const file = e.target.files[0]; if (!file) return;
+  const r = new FileReader();
+  r.onload = ev => {
+    try {
+      const imp = JSON.parse(ev.target.result);
+      if (typeof imp.dayIndex === 'undefined') throw 0;
+      if (!imp.customExercises) imp.customExercises = {0:[],1:[],2:[],3:[]};
+      state = imp; save(); switchView('workout'); render();
+      alert('הגיבוי יובא בהצלחה ✓');
+    } catch { alert('קובץ לא תקין.'); }
+  };
+  r.readAsText(file);
+}
+
+function confirmReset() {
+  if (confirm('למחוק את כל הנתונים? פעולה זו אינה הפיכה.')) {
+    localStorage.removeItem('gymlog_v2'); location.reload();
+  }
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+render();
+</script>
+</body>
+</html>
