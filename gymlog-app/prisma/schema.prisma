@@ -1,0 +1,175 @@
+// ============================================================================
+// GymLog Prisma Schema
+// Phase 0.1 — Finalized data model with explicit relations & cascade rules.
+//
+// Model overview:
+//   User             -> account/auth root
+//   ExerciseCatalog   -> authoritative library of exercises (Phase 1 dependency)
+//   Workout            -> a logged (or in-progress) training session
+//   WorkoutExercise     -> join entity: an exercise instance within a workout
+//   Set                  -> individual logged set (reps/weight/RPE) on a WorkoutExercise
+//
+// Cascade rules:
+//   - Deleting a User cascades to their Workouts (and transitively WorkoutExercise/Set).
+//   - Deleting a Workout cascades to its WorkoutExercises and Sets.
+//   - Deleting an ExerciseCatalog entry is restricted if referenced by WorkoutExercise
+//     (onDelete: Restrict) to preserve historical log integrity.
+// ============================================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------------------------------------------------------------------------
+// Enums
+// ---------------------------------------------------------------------------
+
+enum WorkoutStatus {
+  in_progress
+  completed
+}
+
+enum WeightUnit {
+  kg
+  lb
+}
+
+enum MuscleGroup {
+  chest
+  back
+  shoulders
+  biceps
+  triceps
+  legs
+  glutes
+  core
+  cardio
+  full_body
+}
+
+enum EquipmentType {
+  barbell
+  dumbbell
+  machine
+  cable
+  bodyweight
+  kettlebell
+  band
+  other
+}
+
+// ---------------------------------------------------------------------------
+// User & Auth
+// ---------------------------------------------------------------------------
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  name          String?
+  passwordHash  String
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  workouts      Workout[]
+  sessions      Session[]
+
+  @@map("users")
+}
+
+/// NextAuth-compatible session record (custom credentials-based session store).
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  createdAt    DateTime @default(now())
+
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+// ---------------------------------------------------------------------------
+// Exercise Catalog (Phase 1)
+// ---------------------------------------------------------------------------
+
+model ExerciseCatalog {
+  id            String          @id @default(cuid())
+  name          String
+  description   String?
+  muscleGroup   MuscleGroup
+  equipment     EquipmentType
+  category      String?         // e.g. "compound", "isolation"
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  workoutExercises WorkoutExercise[]
+
+  @@unique([name])
+  @@index([muscleGroup])
+  @@index([equipment])
+  @@map("exercise_catalog")
+}
+
+// ---------------------------------------------------------------------------
+// Workout Logging (Phase 2)
+// ---------------------------------------------------------------------------
+
+model Workout {
+  id          String        @id @default(cuid())
+  userId      String
+  status      WorkoutStatus @default(in_progress)
+  startedAt   DateTime      @default(now())
+  finishedAt  DateTime?
+  notes       String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  user             User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workoutExercises WorkoutExercise[]
+
+  @@index([userId, status])
+  @@index([userId, startedAt])
+  @@map("workouts")
+}
+
+model WorkoutExercise {
+  id           String   @id @default(cuid())
+  workoutId    String
+  exerciseId   String
+  order        Int      @default(0)
+  createdAt    DateTime @default(now())
+
+  workout      Workout          @relation(fields: [workoutId], references: [id], onDelete: Cascade)
+  exercise     ExerciseCatalog  @relation(fields: [exerciseId], references: [id], onDelete: Restrict)
+  sets         Set[]
+
+  @@index([workoutId])
+  @@index([exerciseId])
+  @@map("workout_exercises")
+}
+
+model Set {
+  id                String     @id @default(cuid())
+  workoutExerciseId String
+  setNumber         Int
+  reps              Int
+  weight             Float
+  unit               WeightUnit @default(kg)
+  rpe                Float?
+  isPersonalRecord   Boolean    @default(false)
+  completedAt        DateTime?  @default(now())
+  createdAt          DateTime   @default(now())
+  updatedAt          DateTime   @updatedAt
+
+  workoutExercise    WorkoutExercise @relation(fields: [workoutExerciseId], references: [id], onDelete: Cascade)
+
+  @@index([workoutExerciseId])
+  @@map("sets")
+}

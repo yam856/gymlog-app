@@ -1,0 +1,17 @@
+# notes.txt — Personal constraints & feature requests for the gymlog crew
+#
+# Write one guideline per line. The Product Manager reads this file at the
+# start of every run and folds anything here into the development plan that is
+# handed to the Lead Developer.
+#
+# Lines starting with '#' are comments and are ignored.
+# Blank lines are ignored. An empty file (only comments) means
+# "no extra constraints — use standard best practices".
+#
+# Examples (delete or replace with your own):
+#   - Keep all new API routes backwards compatible with the existing schema.
+#   - Prefer server-side validation with Zod over client-only checks.
+#   - Add a "personal record" badge to the exercise progress page.
+#   - Do not add new third-party dependencies without noting the reason.
+#
+# ---- Your guidelines below this line ----

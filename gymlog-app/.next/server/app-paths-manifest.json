@@ -1,0 +1,11 @@
+{
+  "/api/exercises/route": "app/api/exercises/route.js",
+  "/api/auth/[...nextauth]/route": "app/api/auth/[...nextauth]/route.js",
+  "/api/workouts/route": "app/api/workouts/route.js",
+  "/api/workouts/[workoutId]/exercises/route": "app/api/workouts/[workoutId]/exercises/route.js",
+  "/api/workouts/[workoutId]/route": "app/api/workouts/[workoutId]/route.js",
+  "/api/workouts/exercises/[workoutExerciseId]/sets/route": "app/api/workouts/exercises/[workoutExerciseId]/sets/route.js",
+  "/workouts/page": "app/workouts/page.js",
+  "/exercises/page": "app/exercises/page.js",
+  "/workouts/new/page": "app/workouts/new/page.js"
+}

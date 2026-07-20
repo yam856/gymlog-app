@@ -1,0 +1,206 @@
+openapi: 3.0.3
+info:
+  title: Gymlog API
+  version: 1.0.0
+  description: >
+    REST API for the Gymlog workout tracking application. All endpoints under
+    /api/workouts and /api/exercises (except GET exercise library) require a valid
+    Bearer access token.
+servers:
+  - url: http://localhost:5000/api
+paths:
+  /auth/register:
+    post:
+      summary: Register a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, password]
+              properties:
+                name: { type: string }
+                email: { type: string, format: email }
+                password: { type: string, minLength: 8 }
+      responses:
+        '201':
+          description: User created, tokens issued
+        '400':
+          description: Validation error
+        '409':
+          description: Email already registered
+
+  /auth/login:
+    post:
+      summary: Authenticate a user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string }
+                password: { type: string }
+      responses:
+        '200':
+          description: Login successful, tokens issued
+        '401':
+          description: Invalid credentials
+
+  /auth/refresh:
+    post:
+      summary: Exchange a valid refresh token for a new access token
+      responses:
+        '200':
+          description: New access token issued
+        '401':
+          description: Refresh token invalid, expired, or revoked
+
+  /auth/logout:
+    post:
+      summary: Invalidate the current refresh token server-side
+      security: [{ bearerAuth: [] }]
+      responses:
+        '204':
+          description: Logged out successfully
+
+  /auth/me:
+    get:
+      summary: Get the current authenticated user's profile
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Current user object
+        '401':
+          description: Not authenticated
+
+  /exercises:
+    get:
+      summary: List exercise library (global + current user's custom exercises)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: query
+          name: search
+          schema: { type: string }
+        - in: query
+          name: muscleGroup
+          schema: { type: string }
+      responses:
+        '200':
+          description: Array of exercises
+    post:
+      summary: Create a custom exercise owned by the current user
+      security: [{ bearerAuth: [] }]
+      responses:
+        '201':
+          description: Exercise created
+        '400':
+          description: Validation error
+
+  /workouts:
+    get:
+      summary: List the current user's workouts (paginated, sorted desc by startedAt)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: query
+          name: page
+          schema: { type: integer, default: 1 }
+        - in: query
+          name: limit
+          schema: { type: integer, default: 10 }
+      responses:
+        '200':
+          description: Paginated list of workouts
+    post:
+      summary: Start a new workout
+      security: [{ bearerAuth: [] }]
+      responses:
+        '201':
+          description: Workout created with status in_progress
+
+  /workouts/{id}:
+    get:
+      summary: Get a single workout with its populated sets
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Workout detail
+        '403':
+          description: Workout does not belong to current user
+        '404':
+          description: Workout not found
+    patch:
+      summary: Update workout metadata (title, notes) or mark as completed
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Updated workout
+    delete:
+      summary: Delete a workout and cascade-delete its sets
+      security: [{ bearerAuth: [] }]
+      responses:
+        '204':
+          description: Deleted
+
+  /workouts/{id}/sets:
+    post:
+      summary: Add a set to a workout
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [exercise, reps, weight]
+              properties:
+                exercise: { type: string, description: 'Exercise ObjectId' }
+                reps: { type: integer, minimum: 0 }
+                weight: { type: number, minimum: 0 }
+                unit: { type: string, enum: [kg, lb] }
+                rpe: { type: number, minimum: 1, maximum: 10 }
+                notes: { type: string }
+      responses:
+        '201':
+          description: Set created
+        '400':
+          description: Negative reps/weight or missing fields rejected
+
+  /workouts/{workoutId}/sets/{setId}:
+    patch:
+      summary: Edit an existing set
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Updated set
+        '400':
+          description: Validation error
+    delete:
+      summary: Remove a set from a workout
+      security: [{ bearerAuth: [] }]
+      responses:
+        '204':
+          description: Deleted
+
+  /dashboard/summary:
+    get:
+      summary: Aggregated dashboard data (last workout, weekly volume trend)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Dashboard summary payload
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
