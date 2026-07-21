@@ -6,7 +6,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/db';
-import { serializeWorkout } from '../route';
+import { serializeWorkout } from '@/lib/serializers';
 
 async function getOwnedWorkout(workoutId: string, userId: string) {
   return prisma.workout.findFirst({

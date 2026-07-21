@@ -8,6 +8,7 @@ import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 import { calculateVolume } from '@/lib/utils';
 import { computeDurationMinutes } from '@/lib/analytics';
+import { serializeWorkout } from '@/lib/serializers';
 import type { WorkoutListResponse } from '@/types';
 
 export async function POST(request: NextRequest) {
@@ -87,44 +88,4 @@ export async function GET(request: NextRequest) {
   };
 
   return NextResponse.json(response);
-}
-
-// ---------------------------------------------------------------------------
-// Shared serializer
-// ---------------------------------------------------------------------------
-type WorkoutWithRelations = Awaited<ReturnType<typeof prisma.workout.findFirstOrThrow>> & {
-  workoutExercises: Array<{
-    id: string;
-    workoutId: string;
-    exerciseId: string;
-    order: number;
-    exercise: { id: string; name: string; description: string | null; muscleGroup: string; equipment: string; category: string | null; createdAt: Date; updatedAt: Date };
-    sets: Array<{ id: string; workoutExerciseId: string; setNumber: number; reps: number; weight: number; unit: string; rpe: number | null; isPersonalRecord: boolean; completedAt: Date | null }>;
-  }>;
-};
-
-export function serializeWorkout(workout: WorkoutWithRelations) {
-  return {
-    id: workout.id,
-    userId: workout.userId,
-    status: workout.status,
-    startedAt: workout.startedAt.toISOString(),
-    finishedAt: workout.finishedAt ? workout.finishedAt.toISOString() : null,
-    notes: workout.notes,
-    workoutExercises: workout.workoutExercises.map((we) => ({
-      id: we.id,
-      workoutId: we.workoutId,
-      exerciseId: we.exerciseId,
-      order: we.order,
-      exercise: {
-        ...we.exercise,
-        createdAt: we.exercise.createdAt.toISOString(),
-        updatedAt: we.exercise.updatedAt.toISOString()
-      },
-      sets: we.sets.map((set) => ({
-        ...set,
-        completedAt: set.completedAt ? set.completedAt.toISOString() : null
-      }))
-    }))
-  };
 }

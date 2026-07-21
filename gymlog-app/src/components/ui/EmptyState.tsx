@@ -29,7 +29,11 @@ export function EmptyState({ title, description, action, icon }: EmptyStateProps
   );
 }
 
-export function ErrorState({ title = 'Something went wrong', description, action }: EmptyStateProps) {
+export interface ErrorStateProps extends Omit<EmptyStateProps, 'title'> {
+  title?: string;
+}
+
+export function ErrorState({ title = 'Something went wrong', description, action }: ErrorStateProps) {
   return (
     <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-red-200 bg-red-50 p-8 text-center">
       <h3 className="text-base font-semibold text-red-800">{title}</h3>
