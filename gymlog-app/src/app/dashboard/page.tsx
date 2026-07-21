@@ -34,6 +34,7 @@ export default async function DashboardPage() {
     <Shell>
       <div className="mb-6 flex items-center justify-between">
         <h1 className="text-2xl font-bold text-gray-900">Dashboard</h1>
+	<h1>Test Vercel Deploy</h1>
         <Link href="/workouts/new">
           <Button>{activeWorkout ? 'Resume Workout' : 'Start Workout'}</Button>
         </Link>
