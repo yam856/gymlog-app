@@ -7,6 +7,11 @@
  *   - Otherwise, we ask the server for (or create) the user's in-progress
  *     workout and hydrate the store from it — this is what makes a full
  *     page refresh/navigation-loss-then-return safe (R4).
+ *
+ * Feature 2 layers a generated plan and history memory on top:
+ *   - `SuggestedSession` proposes today's exercises based on the weekly split.
+ *   - `useLastPerformance` supplies each exercise's most recent numbers, which
+ *     pre-fill the next set's inputs.
  */
 'use client';
 
@@ -14,9 +19,10 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Shell } from '@/components/layout';
 import { Button, Card, Skeleton } from '@/components/ui';
-import { ExercisePicker, SetInput, RestTimer } from '@/components/forms';
-import { useWorkoutState } from '@/hooks';
+import { ExercisePicker, SetInput, RestTimer, SuggestedSession } from '@/components/forms';
+import { useWorkoutState, useLastPerformance } from '@/hooks';
 import { useToast } from '@/components/ui/Toast';
+import { prefillForSetNumber } from '@/lib/history';
 import type { Exercise } from '@/types';
 
 export default function ActiveWorkoutPage() {
@@ -29,6 +35,9 @@ export default function ActiveWorkoutPage() {
   const [isPickerOpen, setIsPickerOpen] = useState(false);
   const [activeRestExerciseId, setActiveRestExerciseId] = useState<string | null>(null);
   const [isFinishing, setIsFinishing] = useState(false);
+
+  const exerciseIds = activeWorkout?.exercises.map((exercise) => exercise.exerciseId) ?? [];
+  const { byExerciseId: historyByExerciseId, prime } = useLastPerformance(exerciseIds);
 
   useEffect(() => {
     let isCancelled = false;
@@ -61,6 +70,15 @@ export default function ActiveWorkoutPage() {
       await addExercise(activeWorkout.id, exercise.id, exercise.name);
     } catch {
       showToast({ message: 'Failed to add exercise.', variant: 'error' });
+    }
+  }
+
+  async function handleAddSuggested(exercise: { id: string; name: string }) {
+    if (!activeWorkout) return;
+    try {
+      await addExercise(activeWorkout.id, exercise.id, exercise.name);
+    } catch {
+      showToast({ message: `Failed to add ${exercise.name}.`, variant: 'error' });
     }
   }
 
@@ -125,32 +143,67 @@ export default function ActiveWorkoutPage() {
       </div>
 
       <div className="space-y-4">
-        {activeWorkout.exercises.map((exercise) => (
-          <Card key={exercise.id}>
-            <h2 className="mb-3 font-semibold text-gray-900">{exercise.exerciseName}</h2>
+        <SuggestedSession
+          onAddExercise={handleAddSuggested}
+          onPrimeHistory={prime}
+          existingExerciseIds={exerciseIds}
+        />
 
-            <div className="space-y-2">
-              {exercise.sets.map((set, index) => (
+        {activeWorkout.exercises.map((exercise) => {
+          const lastPerformance = historyByExerciseId[exercise.exerciseId] ?? null;
+          const nextSetNumber = exercise.sets.length + 1;
+          const prefill = prefillForSetNumber(lastPerformance, nextSetNumber);
+
+          return (
+            <Card key={exercise.id}>
+              <h2 className="mb-1 font-semibold text-gray-900">{exercise.exerciseName}</h2>
+              {lastPerformance ? (
+                <p className="mb-3 text-xs text-gray-500">
+                  Last session ({lastPerformance.performedOn}):{' '}
+                  {lastPerformance.sets
+                    .map((set) => `${set.weight}${set.unit}×${set.reps}`)
+                    .join(', ')}
+                </p>
+              ) : (
+                <p className="mb-3 text-xs text-gray-400">No previous history for this exercise.</p>
+              )}
+
+              <div className="space-y-2">
+                {exercise.sets.map((set, index) => (
+                  <div
+                    key={set.id}
+                    className="flex items-center justify-between rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm"
+                  >
+                    <span className="font-semibold text-gray-500">#{index + 1}</span>
+                    <span className="font-medium text-gray-900">
+                      {set.reps ?? '—'} reps &times; {set.weight ?? '—'} {set.unit}
+                      {set.rpe !== null && set.rpe !== undefined ? ` @ RPE ${set.rpe}` : ''}
+                    </span>
+                    <span className="text-xs font-medium text-green-700">Logged</span>
+                  </div>
+                ))}
+
                 <SetInput
-                  key={set.id}
-                  setNumber={index + 1}
+                  key={`next-${exercise.id}-${nextSetNumber}`}
+                  setNumber={nextSetNumber}
                   onSubmit={(values) => handleLogSet(exercise.id, values)}
+                  prefill={prefill}
+                  prefillNote={
+                    prefill
+                      ? `Pre-filled from your last session (${prefill.weight} ${prefill.unit} × ${prefill.reps})`
+                      : undefined
+                  }
                 />
-              ))}
-
-              <SetInput
-                setNumber={exercise.sets.length + 1}
-                onSubmit={(values) => handleLogSet(exercise.id, values)}
-              />
-            </div>
-
-            {activeRestExerciseId === exercise.id && (
-              <div className="mt-3">
-                <RestTimer autoStart defaultDurationSeconds={90} onDismiss={() => setActiveRestExerciseId(null)} />
               </div>
-            )}
-          </Card>
-        ))}
+
+              {activeRestExerciseId === exercise.id && (
+                <div className="mt-3">
+                  <RestTimer autoStart defaultDurationSeconds={90} onDismiss={() => setActiveRestExerciseId(null)} />
+                </div>
+              )}
+            </Card>
+          );
+        })}
 
         <Button variant="secondary" fullWidth onClick={() => setIsPickerOpen(true)}>
           + Add Exercise

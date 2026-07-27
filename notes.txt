@@ -1,17 +1,54 @@
 # notes.txt — Personal constraints & feature requests for the gymlog crew
-#
-# Write one guideline per line. The Product Manager reads this file at the
-# start of every run and folds anything here into the development plan that is
-# handed to the Lead Developer.
-#
-# Lines starting with '#' are comments and are ignored.
-# Blank lines are ignored. An empty file (only comments) means
-# "no extra constraints — use standard best practices".
-#
-# Examples (delete or replace with your own):
-#   - Keep all new API routes backwards compatible with the existing schema.
-#   - Prefer server-side validation with Zod over client-only checks.
-#   - Add a "personal record" badge to the exercise progress page.
-#   - Do not add new third-party dependencies without noting the reason.
-#
-# ---- Your guidelines below this line ----
+
+# GYMLOG APP - PRODUCT REQUIREMENTS & UPDATES
+
+# ---- GENERAL AGENT GUIDELINES ----
+- Work sequentially through ALL remaining features (Feature 2 -> Feature 3 -> Feature 4 -> Feature 5).
+- Do NOT issue `git push` to remote — only commit locally after completing each major feature.
+- Run build/type-check tests after each feature implementation.
+- If stuck on an error or edge-case for more than 3 attempts, log the issue at the bottom of this file, skip to the next logical task, and do not waste tokens in endless retries.
+
+---
+
+[COMPLETED] FEATURE 1: REST TIMER ENHANCEMENTS
+- Status: DONE.
+
+---
+
+[COMPLETED] FEATURE 2: SMART AUTO-GENERATED WORKOUTS & HISTORY PRE-FILL
+- Automated Session Builder: Move away from blank-canvas. Automatically generate/suggest today's workout plan based on weekly split and previous workouts performed earlier in the same week.
+- Weight & Rep Memory: Automatically pre-fill exercise input fields with the weight and rep count logged from the user's most recent execution of that specific exercise.
+- Status: DONE.
+  * src/lib/planner.ts — movement-pattern classification, Monday-start weekly split rotation, scored/balanced plan assembly.
+  * src/lib/history.ts — last-session summarization + per-set-number prefill resolution.
+  * GET /api/workouts/suggestion — infers today's Push/Pull/Legs slot from the week's completed sessions, returns a balanced plan with history attached.
+  * GET /api/exercises/:id/last-performance — weight/rep memory for a single exercise.
+  * SuggestedSession card on /workouts/new (add-one / add-all / dismiss); SetInput accepts `prefill`; already-logged sets now render read-only instead of as duplicate empty rows.
+  * 24 unit tests added (src/lib/__tests__/planner.test.ts, history.test.ts).
+
+---
+
+[TODO] FEATURE 3: EXERCISE KNOWLEDGE BASE & FORM CUES
+- Exercise Details Modal: Add an "Info / Details" trigger button to every exercise card.
+- Form Guidance Content: Show target muscle groups, setup angles, body positioning rules, and execution/movement vectors (e.g., bar path, pulling/pushing directions).
+
+---
+
+[TODO] FEATURE 4: STATISTICALLY SOUND PROGRESS ANALYTICS
+- Problem Statement: Aggregating total raw volume (Weight x Reps) distorts graph trends due to heavy lower-body lifts skewing upper-body days.
+- Proposed Statistical Models:
+  1. Estimated 1RM (e1RM) Tracking: Plot individual trajectories for key anchor compound lifts over time.
+  2. Relative Volume Progression: Track percentage-based strength adaptation relative to baseline weights per muscle group.
+  3. Categorical Segmentation: Split progress views by movement pattern (Push / Pull / Legs) rather than a single unified volume total.
+
+---
+
+[TODO] FEATURE 5: USER EXPERIENCE & FEATURE ENHANCEMENTS
+- Progressive Overload Logic: Suggest incremental weight (+2.5kg) or rep additions on the next session if all targets were completed previously.
+- RPE / RIR Tracking: Allow logging Rate of Perceived Exertion (1-10) or Reps in Reserve per set.
+- Plate Calculator Widget: Add a quick visual helper displaying which weight plates to load on each side of a standard barbell.
+
+---
+
+[COMPLETED] FEATURE 7: LOGO & BRANDING
+- Status: DONE.
