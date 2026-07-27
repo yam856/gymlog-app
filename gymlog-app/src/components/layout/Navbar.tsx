@@ -9,6 +9,7 @@ import { usePathname } from 'next/navigation';
 import { signOut, useSession } from 'next-auth/react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui';
+import { Logo } from './Logo';
 
 const NAV_LINKS = [
   { href: '/dashboard', label: 'Dashboard' },
@@ -23,8 +24,8 @@ export function Navbar() {
   return (
     <header className="sticky top-0 z-40 border-b border-gray-200 bg-white">
       <nav className="mx-auto flex h-14 max-w-5xl items-center justify-between px-4">
-        <Link href="/dashboard" className="text-lg font-bold text-brand-700">
-          GymLog
+        <Link href="/dashboard" aria-label="Yam — go to dashboard">
+          <Logo />
         </Link>
 
         <div className="hidden items-center gap-1 sm:flex">

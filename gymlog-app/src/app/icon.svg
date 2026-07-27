@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Yam">
+  <defs>
+    <linearGradient id="yamBadgeGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2f8bff"/>
+      <stop offset="1" stop-color="#1157c4"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#yamBadgeGrad)"/>
+  <g transform="rotate(-24 256 256)" fill="#ffffff">
+    <rect x="146" y="200" width="28" height="112" rx="12"/>
+    <rect x="178" y="216" width="26" height="80" rx="10"/>
+    <rect x="200" y="246" width="112" height="20" rx="10"/>
+    <rect x="308" y="216" width="26" height="80" rx="10"/>
+    <rect x="338" y="200" width="28" height="112" rx="12"/>
+  </g>
+</svg>
