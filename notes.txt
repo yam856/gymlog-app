@@ -28,9 +28,15 @@
 
 ---
 
-[TODO] FEATURE 3: EXERCISE KNOWLEDGE BASE & FORM CUES
+[COMPLETED] FEATURE 3: EXERCISE KNOWLEDGE BASE & FORM CUES
 - Exercise Details Modal: Add an "Info / Details" trigger button to every exercise card.
 - Form Guidance Content: Show target muscle groups, setup angles, body positioning rules, and execution/movement vectors (e.g., bar path, pulling/pushing directions).
+- Status: DONE.
+  * src/lib/exerciseKnowledge.ts — hand-authored guides for all 55 seeded exercises (primary/secondary muscles, setup angles, positioning rules, bar-path & push/pull vectors, common mistakes) + composeGenericGuide() fallback for unknown/user-added movements.
+  * Code-resident (not DB columns): no migration, ships in the bundle so the modal opens instantly mid-set.
+  * ExerciseInfoModal + ExerciseInfoButton (lazy-fetches metadata when only the id is known) + FormGuideSections (shared by modal and server pages).
+  * Info trigger added to: exercise library cards, exercise picker rows, active-workout cards, suggested-session rows, past-workout detail cards. /exercises/[id] renders the full guide inline.
+  * 61 unit tests, incl. a coverage guard asserting every seeded exercise has an authored guide.
 
 ---
 

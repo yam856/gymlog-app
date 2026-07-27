@@ -7,6 +7,7 @@
 
 import { useEffect, useState } from 'react';
 import { Modal, Input, Card, SkeletonList, EmptyState } from '@/components/ui';
+import { ExerciseInfoButton } from '@/components/exercises';
 import { useDebouncedValue } from '@/hooks';
 import { api } from '@/lib/api';
 import type { Exercise, ExerciseListResponse } from '@/types';
@@ -64,10 +65,24 @@ export function ExercisePicker({ isOpen, onClose, onSelect }: ExercisePickerProp
                 onClose();
               }}
             >
-              <p className="font-medium text-gray-900">{exercise.name}</p>
-              <p className="text-xs capitalize text-gray-500">
-                {exercise.muscleGroup.replace('_', ' ')} &middot; {exercise.equipment}
-              </p>
+              <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="truncate font-medium text-gray-900">{exercise.name}</p>
+                  <p className="truncate text-xs capitalize text-gray-500">
+                    {exercise.muscleGroup.replace('_', ' ')} &middot; {exercise.equipment}
+                  </p>
+                </div>
+                <ExerciseInfoButton
+                  name={exercise.name}
+                  label=""
+                  meta={{
+                    muscleGroup: exercise.muscleGroup,
+                    equipment: exercise.equipment,
+                    category: exercise.category,
+                    description: exercise.description
+                  }}
+                />
+              </div>
             </Card>
           ))}
       </div>

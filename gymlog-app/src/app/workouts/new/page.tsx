@@ -20,6 +20,7 @@ import { useRouter } from 'next/navigation';
 import { Shell } from '@/components/layout';
 import { Button, Card, Skeleton } from '@/components/ui';
 import { ExercisePicker, SetInput, RestTimer, SuggestedSession } from '@/components/forms';
+import { ExerciseInfoButton } from '@/components/exercises';
 import { useWorkoutState, useLastPerformance } from '@/hooks';
 import { useToast } from '@/components/ui/Toast';
 import { prefillForSetNumber } from '@/lib/history';
@@ -156,7 +157,10 @@ export default function ActiveWorkoutPage() {
 
           return (
             <Card key={exercise.id}>
-              <h2 className="mb-1 font-semibold text-gray-900">{exercise.exerciseName}</h2>
+              <div className="mb-1 flex items-start justify-between gap-2">
+                <h2 className="font-semibold text-gray-900">{exercise.exerciseName}</h2>
+                <ExerciseInfoButton name={exercise.exerciseName} exerciseId={exercise.exerciseId} />
+              </div>
               {lastPerformance ? (
                 <p className="mb-3 text-xs text-gray-500">
                   Last session ({lastPerformance.performedOn}):{' '}

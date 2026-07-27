@@ -8,8 +8,10 @@ import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 import { Shell } from '@/components/layout';
 import { Card, CardHeader, CardTitle } from '@/components/ui';
+import { ExerciseInfoButton } from '@/components/exercises';
 import { formatDate, calculateVolume } from '@/lib/utils';
 import { computeDurationMinutes } from '@/lib/analytics';
+import type { EquipmentType, MuscleGroup } from '@/types';
 
 export default async function WorkoutDetailPage({ params }: { params: { workoutId: string } }) {
   const session = await getServerSession(authOptions);
@@ -49,6 +51,15 @@ export default async function WorkoutDetailPage({ params }: { params: { workoutI
           <Card key={we.id}>
             <CardHeader>
               <CardTitle>{we.exercise.name}</CardTitle>
+              <ExerciseInfoButton
+                name={we.exercise.name}
+                meta={{
+                  muscleGroup: we.exercise.muscleGroup as MuscleGroup,
+                  equipment: we.exercise.equipment as EquipmentType,
+                  category: we.exercise.category,
+                  description: we.exercise.description
+                }}
+              />
             </CardHeader>
             <div className="space-y-1">
               {we.sets.map((set) => (

@@ -13,6 +13,7 @@
 
 import { useEffect, useState } from 'react';
 import { Button, Card, CardHeader, CardTitle, SkeletonList } from '@/components/ui';
+import { ExerciseInfoButton } from '@/components/exercises';
 import { api } from '@/lib/api';
 import type { LastPerformance, SuggestedExercise, WorkoutSuggestionResponse } from '@/types';
 
@@ -138,15 +139,26 @@ export function SuggestedSession({
                 {describeLastPerformance(exercise.lastPerformance)}
               </p>
             </div>
-            <Button
-              size="sm"
-              variant="secondary"
-              onClick={() => handleAdd(exercise)}
-              isLoading={addingId === exercise.exerciseId}
-              disabled={isAddingAll}
-            >
-              Add
-            </Button>
+            <div className="flex shrink-0 items-center gap-1">
+              <ExerciseInfoButton
+                name={exercise.name}
+                label=""
+                meta={{
+                  muscleGroup: exercise.muscleGroup,
+                  equipment: exercise.equipment,
+                  category: exercise.category
+                }}
+              />
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => handleAdd(exercise)}
+                isLoading={addingId === exercise.exerciseId}
+                disabled={isAddingAll}
+              >
+                Add
+              </Button>
+            </div>
           </div>
         ))}
       </div>

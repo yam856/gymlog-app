@@ -7,8 +7,11 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 import { computePersonalBest } from '@/lib/pr';
+import { getFormGuide } from '@/lib/exerciseKnowledge';
 import { Shell } from '@/components/layout';
 import { Card, CardHeader, CardTitle } from '@/components/ui';
+import { FormGuideSections } from '@/components/exercises';
+import type { EquipmentType, MuscleGroup } from '@/types';
 
 export default async function ExerciseDetailPage({ params }: { params: { id: string } }) {
   const session = await getServerSession(authOptions);
@@ -29,6 +32,13 @@ export default async function ExerciseDetailPage({ params }: { params: { id: str
   });
 
   const personalBest = computePersonalBest(historicalSets, 'kg');
+
+  const formGuide = getFormGuide({
+    name: exercise.name,
+    muscleGroup: exercise.muscleGroup as MuscleGroup,
+    equipment: exercise.equipment as EquipmentType,
+    category: exercise.category
+  });
 
   return (
     <Shell>
@@ -58,6 +68,13 @@ export default async function ExerciseDetailPage({ params }: { params: { id: str
           )}
         </Card>
       </div>
+
+      <Card className="mt-4">
+        <CardHeader>
+          <CardTitle>Form &amp; Technique</CardTitle>
+        </CardHeader>
+        <FormGuideSections guide={formGuide} />
+      </Card>
     </Shell>
   );
 }
