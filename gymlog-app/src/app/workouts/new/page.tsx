@@ -146,7 +146,7 @@ export default function ActiveWorkoutPage() {
 
             {activeRestExerciseId === exercise.id && (
               <div className="mt-3">
-                <RestTimer autoStart defaultDurationSeconds={60} onDismiss={() => setActiveRestExerciseId(null)} />
+                <RestTimer autoStart defaultDurationSeconds={90} onDismiss={() => setActiveRestExerciseId(null)} />
               </div>
             )}
           </Card>

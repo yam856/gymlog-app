@@ -18,6 +18,8 @@ export interface UseTimerResult {
   pause: () => void;
   resume: () => void;
   reset: () => void;
+  /** Add (or subtract, with a negative delta) seconds from the remaining time. Clamped at 0. */
+  adjust: (deltaSeconds: number) => void;
 }
 
 export function useTimer(options?: UseTimerOptions): UseTimerResult {
@@ -57,6 +59,9 @@ export function useTimer(options?: UseTimerOptions): UseTimerResult {
     setIsRunning(false);
     setRemainingSeconds(0);
   }, []);
+  const adjust = useCallback((deltaSeconds: number) => {
+    setRemainingSeconds((prev) => Math.max(0, prev + deltaSeconds));
+  }, []);
 
-  return { remainingSeconds, isRunning, start, pause, resume, reset };
+  return { remainingSeconds, isRunning, start, pause, resume, reset, adjust };
 }
