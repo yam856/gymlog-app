@@ -12,6 +12,11 @@
  *   - `SuggestedSession` proposes today's exercises based on the weekly split.
  *   - `useLastPerformance` supplies each exercise's most recent numbers, which
  *     pre-fill the next set's inputs.
+ *
+ * Feature 5 adds progressive overload on top of that history: where Feature 2
+ * answers "what did I do last time", `suggestProgression` answers "what should
+ * I do now". It is offered rather than applied, because the formula doesn't
+ * know about a bad night's sleep or a planned deload.
  */
 'use client';
 
@@ -19,12 +24,22 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Shell } from '@/components/layout';
 import { Button, Card, Skeleton } from '@/components/ui';
-import { ExercisePicker, SetInput, RestTimer, SuggestedSession } from '@/components/forms';
+import {
+  ExercisePicker,
+  SetInput,
+  RestTimer,
+  SuggestedSession,
+  ProgressionSuggestion
+} from '@/components/forms';
 import { ExerciseInfoButton } from '@/components/exercises';
 import { useWorkoutState, useLastPerformance } from '@/hooks';
 import { useToast } from '@/components/ui/Toast';
 import { prefillForSetNumber } from '@/lib/history';
-import type { Exercise } from '@/types';
+import { suggestProgression } from '@/lib/overload';
+import type { Exercise, WeightUnit } from '@/types';
+
+/** A progression target the user has opted into, keyed by workoutExercise id. */
+type AppliedTarget = { reps: number; weight: number; unit: WeightUnit };
 
 export default function ActiveWorkoutPage() {
   const router = useRouter();
@@ -36,6 +51,7 @@ export default function ActiveWorkoutPage() {
   const [isPickerOpen, setIsPickerOpen] = useState(false);
   const [activeRestExerciseId, setActiveRestExerciseId] = useState<string | null>(null);
   const [isFinishing, setIsFinishing] = useState(false);
+  const [appliedTargets, setAppliedTargets] = useState<Record<string, AppliedTarget>>({});
 
   const exerciseIds = activeWorkout?.exercises.map((exercise) => exercise.exerciseId) ?? [];
   const { byExerciseId: historyByExerciseId, prime } = useLastPerformance(exerciseIds);
@@ -153,7 +169,15 @@ export default function ActiveWorkoutPage() {
         {activeWorkout.exercises.map((exercise) => {
           const lastPerformance = historyByExerciseId[exercise.exerciseId] ?? null;
           const nextSetNumber = exercise.sets.length + 1;
-          const prefill = prefillForSetNumber(lastPerformance, nextSetNumber);
+
+          const appliedTarget = appliedTargets[exercise.id] ?? null;
+          // An overload target the user opted into outranks plain history pre-fill.
+          const prefill = appliedTarget ?? prefillForSetNumber(lastPerformance, nextSetNumber);
+
+          // Progression is measured against the last completed session, so the
+          // offer is only meaningful before this session's first set is logged.
+          const progression =
+            exercise.sets.length === 0 ? suggestProgression(lastPerformance) : null;
 
           return (
             <Card key={exercise.id}>
@@ -172,6 +196,23 @@ export default function ActiveWorkoutPage() {
                 <p className="mb-3 text-xs text-gray-400">No previous history for this exercise.</p>
               )}
 
+              {progression && (
+                <ProgressionSuggestion
+                  suggestion={progression}
+                  isApplied={appliedTarget !== null}
+                  onApply={() =>
+                    setAppliedTargets((prev) => ({
+                      ...prev,
+                      [exercise.id]: {
+                        reps: progression.reps,
+                        weight: progression.weight,
+                        unit: progression.unit
+                      }
+                    }))
+                  }
+                />
+              )}
+
               <div className="space-y-2">
                 {exercise.sets.map((set, index) => (
                   <div
@@ -188,13 +229,17 @@ export default function ActiveWorkoutPage() {
                 ))}
 
                 <SetInput
-                  key={`next-${exercise.id}-${nextSetNumber}`}
+                  // Remount on apply so the target reliably seeds the inputs,
+                  // even if the row had already been touched.
+                  key={`next-${exercise.id}-${nextSetNumber}-${appliedTarget ? 'target' : 'history'}`}
                   setNumber={nextSetNumber}
                   onSubmit={(values) => handleLogSet(exercise.id, values)}
                   prefill={prefill}
                   prefillNote={
                     prefill
-                      ? `Pre-filled from your last session (${prefill.weight} ${prefill.unit} × ${prefill.reps})`
+                      ? appliedTarget
+                        ? `Progression target applied (${prefill.weight} ${prefill.unit} × ${prefill.reps})`
+                        : `Pre-filled from your last session (${prefill.weight} ${prefill.unit} × ${prefill.reps})`
                       : undefined
                   }
                 />

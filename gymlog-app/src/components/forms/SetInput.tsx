@@ -7,14 +7,23 @@
  * while the row is untouched, so async-arriving history never overwrites
  * something the user has already typed.
  *
+ * Feature 5 adds two optional aids behind disclosure controls, so the default
+ * row stays a one-glance, one-tap affair mid-set:
+ *   - Effort: grade the set on the RPE or RIR scale (stored as RPE).
+ *   - Plates: what to load per side for the weight currently entered.
+ *
  * Validation is delegated to `validateSetInput` (shared client/server rule
  * source) and surfaced inline per-field.
  */
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Button, Input } from '@/components/ui';
+import { Button, Input, Modal } from '@/components/ui';
 import { validateSetInput } from '@/lib/validation';
+import { parseNumericInput } from '@/lib/utils';
+import { formatEffort } from '@/lib/rpe';
+import { EffortPicker } from './EffortPicker';
+import { PlateCalculator } from './PlateCalculator';
 import type { WeightUnit } from '@/types';
 
 export interface SetInputValues {
@@ -61,6 +70,12 @@ export function SetInput({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isCompleted, setIsCompleted] = useState(false);
   const [isDirty, setIsDirty] = useState(false);
+  const [isEffortOpen, setIsEffortOpen] = useState(false);
+  const [isPlatesOpen, setIsPlatesOpen] = useState(false);
+
+  const rpeValue = values.rpe === '' ? null : Number(values.rpe);
+  const weightValue = parseNumericInput(values.weight);
+  const canShowPlates = weightValue !== null && weightValue > 0;
 
   // History is fetched asynchronously, so it can land after first paint.
   // Only seed an untouched, unsubmitted row.
@@ -140,8 +155,11 @@ export function SetInput({
         </button>
 
         {isCompleted ? (
-          <div className="flex h-10 items-center gap-1 text-sm font-medium text-green-700">
+          <div className="flex h-10 items-center gap-1.5 text-sm font-medium text-green-700">
             {isPersonalRecord && <span title="New Personal Record!">PR</span>}
+            {rpeValue !== null && (
+              <span className="text-xs font-normal text-gray-500">{formatEffort(rpeValue)}</span>
+            )}
             Done
           </div>
         ) : (
@@ -160,6 +178,54 @@ export function SetInput({
 
       {!isCompleted && prefillNote && (
         <p className="mt-1 pl-10 text-xs text-gray-500">{prefillNote}</p>
+      )}
+
+      {!isCompleted && (
+        <>
+          <div className="mt-1.5 flex items-center gap-3 pl-10">
+            <button
+              type="button"
+              onClick={() => setIsEffortOpen((open) => !open)}
+              aria-expanded={isEffortOpen}
+              className="text-xs font-medium text-brand-700 hover:underline"
+            >
+              {rpeValue !== null ? formatEffort(rpeValue) : 'Effort'}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setIsPlatesOpen(true)}
+              disabled={!canShowPlates}
+              title={canShowPlates ? undefined : 'Enter a weight first'}
+              className="text-xs font-medium text-brand-700 hover:underline disabled:text-gray-300 disabled:no-underline"
+            >
+              Plates
+            </button>
+          </div>
+
+          {isEffortOpen && (
+            <div className="mt-2 rounded-lg border border-gray-200 bg-gray-50 p-2">
+              <EffortPicker
+                value={rpeValue}
+                idPrefix={`set-${setNumber}`}
+                onChange={(rpe) => handleChange('rpe', rpe === null ? '' : String(rpe))}
+              />
+              {errors.rpe && (
+                <p className="mt-1 text-xs text-red-600" role="alert">
+                  {errors.rpe}
+                </p>
+              )}
+            </div>
+          )}
+
+          <Modal
+            isOpen={isPlatesOpen}
+            onClose={() => setIsPlatesOpen(false)}
+            title={`Plate loading — ${values.weight || 0} ${values.unit}`}
+          >
+            {canShowPlates && <PlateCalculator targetWeight={weightValue} unit={values.unit} />}
+          </Modal>
+        </>
       )}
     </div>
   );
