@@ -12,7 +12,8 @@ import { cn } from '@/lib/utils';
 const TABS = [
   { href: '/dashboard', label: 'Home' },
   { href: '/workouts', label: 'Workouts' },
-  { href: '/exercises', label: 'Exercises' }
+  { href: '/exercises', label: 'Exercises' },
+  { href: '/progress', label: 'Progress' }
 ];
 
 export function BottomNav() {

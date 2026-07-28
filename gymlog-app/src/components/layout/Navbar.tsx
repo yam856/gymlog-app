@@ -14,7 +14,8 @@ import { Logo } from './Logo';
 const NAV_LINKS = [
   { href: '/dashboard', label: 'Dashboard' },
   { href: '/workouts', label: 'Workouts' },
-  { href: '/exercises', label: 'Exercises' }
+  { href: '/exercises', label: 'Exercises' },
+  { href: '/progress', label: 'Progress' }
 ];
 
 export function Navbar() {

@@ -40,12 +40,26 @@
 
 ---
 
-[TODO] FEATURE 4: STATISTICALLY SOUND PROGRESS ANALYTICS
+[COMPLETED] FEATURE 4: STATISTICALLY SOUND PROGRESS ANALYTICS
 - Problem Statement: Aggregating total raw volume (Weight x Reps) distorts graph trends due to heavy lower-body lifts skewing upper-body days.
 - Proposed Statistical Models:
   1. Estimated 1RM (e1RM) Tracking: Plot individual trajectories for key anchor compound lifts over time.
   2. Relative Volume Progression: Track percentage-based strength adaptation relative to baseline weights per muscle group.
   3. Categorical Segmentation: Split progress views by movement pattern (Push / Pull / Legs) rather than a single unified volume total.
+- Status: DONE.
+  * src/lib/progressAnalytics.ts — all three models as pure functions: Epley e1RM (capped at 12 reps, where the
+    formula's error grows), best-per-day so warm-ups don't drag the line down; per-muscle-group weekly indexing
+    to each group's own baseline (=100) so a 5% biceps gain and a 5% squat gain plot identically; per-pattern
+    weekly volume that is never summed across patterns.
+  * GET /api/analytics/progress?weeks=&anchors= — returns all three models in one payload (single round trip).
+  * src/components/charts/MultiSeriesChart.tsx — dependency-free multi-series SVG chart; null values render as
+    gaps, so a pattern untrained in a week is absent rather than plotted as a drop to zero.
+  * src/components/charts/palette.ts — categorical palette; a movement pattern keeps one color across views.
+  * src/components/analytics/ — PatternSegmentation (tiles + weekly split chart), AnchorLiftTrends (e1RM
+    trajectories + baseline->current per lift), RelativeProgression (Work/Strength toggle, baseline guide at 100),
+    plus format.ts holding the display helpers and the sparse-series x-axis alignment.
+  * /progress page with an 8w/12w/6m/1y window selector; added to Navbar, BottomNav, and the middleware matcher.
+  * 34 unit tests (src/lib/__tests__/progressAnalytics.test.ts); progressAnalytics.ts at 100% line coverage.
 
 ---
 
