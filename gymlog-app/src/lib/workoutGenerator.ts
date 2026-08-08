@@ -424,9 +424,9 @@ export function pairExercisesIntoSuperSets(
   // Group by station
   const stationMap = new Map<string, typeof annotated>();
   for (const ex of annotated) {
-    const station = ex.station;
+    const station = ex.station || 'general';
     if (!stationMap.has(station)) stationMap.set(station, []);
-    stationMap.get(station)!.push(ex);
+    stationMap.get(station)?.push(ex);
   }
 
   let groupCounter = 1;
@@ -437,11 +437,11 @@ export function pairExercisesIntoSuperSets(
 
     for (let i = 0; i < unassignedInStation.length; i++) {
       const first = unassignedInStation[i];
-      if (assignedIds.has(first.exerciseId)) continue;
+      if (!first || assignedIds.has(first.exerciseId)) continue;
 
       for (let j = i + 1; j < unassignedInStation.length; j++) {
         const second = unassignedInStation[j];
-        if (assignedIds.has(second.exerciseId)) continue;
+        if (!second || assignedIds.has(second.exerciseId)) continue;
 
         if (areMuscleGroupsNonCompeting(first.muscleGroup, second.muscleGroup)) {
           const groupId = `superset_${groupCounter++}`;
@@ -475,13 +475,13 @@ export function pairExercisesIntoSuperSets(
 
   for (let i = 0; i < remainingUnassigned.length; i++) {
     const first = remainingUnassigned[i];
-    if (assignedIds.has(first.exerciseId)) continue;
-    if (!portableStations.includes(first.station)) continue;
+    if (!first || assignedIds.has(first.exerciseId)) continue;
+    if (!first.station || !portableStations.includes(first.station)) continue;
 
     for (let j = i + 1; j < remainingUnassigned.length; j++) {
       const second = remainingUnassigned[j];
-      if (assignedIds.has(second.exerciseId)) continue;
-      if (!portableStations.includes(second.station)) continue;
+      if (!second || assignedIds.has(second.exerciseId)) continue;
+      if (!second.station || !portableStations.includes(second.station)) continue;
 
       if (areMuscleGroupsNonCompeting(first.muscleGroup, second.muscleGroup)) {
         const groupId = `superset_${groupCounter++}`;
@@ -643,7 +643,7 @@ export function recommendNextWorkout(options: {
   const neverPerformed = availableTemplates.filter((t) => !lastPerformedMap[t.key]);
 
   if (neverPerformed.length === availableTemplates.length) {
-    recommendedKey = availableTemplates[0].key;
+    recommendedKey = availableTemplates[0]?.key ?? 'UPPER_1';
     rationale = `Recommended starting workout for your ${split.replace('_', ' ')} split.`;
   } else if (neverPerformed.length > 0) {
     const lastLogged = sortedWorkouts[0];
@@ -653,24 +653,27 @@ export function recommendNextWorkout(options: {
       const isLastUpper = lastLoggedKey.startsWith('UPPER');
       const targetCategory = isLastUpper ? 'LOWER' : 'UPPER';
       const neverInTarget = neverPerformed.find((t) => t.key.startsWith(targetCategory));
-      recommendedKey = neverInTarget ? neverInTarget.key : neverPerformed[0].key;
+      recommendedKey = neverInTarget ? neverInTarget.key : (neverPerformed[0]?.key ?? 'UPPER_1');
     } else if (split === 'PUSH_PULL' && lastLoggedKey) {
       const isLastPush = lastLoggedKey.startsWith('PUSH');
       const targetCategory = isLastPush ? 'PULL' : 'PUSH';
       const neverInTarget = neverPerformed.find((t) => t.key.startsWith(targetCategory));
-      recommendedKey = neverInTarget ? neverInTarget.key : neverPerformed[0].key;
+      recommendedKey = neverInTarget ? neverInTarget.key : (neverPerformed[0]?.key ?? 'UPPER_1');
     } else {
-      recommendedKey = neverPerformed[0].key;
+      recommendedKey = neverPerformed[0]?.key ?? 'UPPER_1';
     }
 
     const recTemplate = WORKOUT_TEMPLATES[recommendedKey];
-    rationale = `${recTemplate.name} is recommended next as it hasn't been completed yet.`;
+    rationale = `${recTemplate?.name ?? 'Recommended Workout'} is recommended next as it hasn't been completed yet.`;
   } else {
-    let oldestKey = availableTemplates[0].key;
-    let oldestTime = new Date(lastPerformedMap[oldestKey]!).getTime();
+    const defaultKey = availableTemplates[0]?.key ?? 'UPPER_1';
+    let oldestKey: WorkoutTemplateKey = defaultKey;
+    const firstPerf = lastPerformedMap[oldestKey];
+    let oldestTime = firstPerf ? new Date(firstPerf).getTime() : 0;
 
     for (const template of availableTemplates) {
-      const time = new Date(lastPerformedMap[template.key]!).getTime();
+      const perf = lastPerformedMap[template.key];
+      const time = perf ? new Date(perf).getTime() : 0;
       if (time < oldestTime) {
         oldestTime = time;
         oldestKey = template.key;
@@ -681,11 +684,13 @@ export function recommendNextWorkout(options: {
     const recTemplate = WORKOUT_TEMPLATES[recommendedKey];
     const daysAgo = Math.floor((Date.now() - oldestTime) / (1000 * 60 * 60 * 24));
     const timePhrase = daysAgo === 0 ? 'today' : daysAgo === 1 ? 'yesterday' : `${daysAgo} days ago`;
-    rationale = `${recTemplate.name} was last completed ${timePhrase} and is overdue in your routine.`;
+    rationale = `${recTemplate?.name ?? 'Recommended Workout'} was last completed ${timePhrase} and is overdue in your routine.`;
   }
 
+  const recTemplate = WORKOUT_TEMPLATES[recommendedKey] ?? WORKOUT_TEMPLATES.UPPER_1;
+
   return {
-    recommendedTemplate: WORKOUT_TEMPLATES[recommendedKey],
+    recommendedTemplate: recTemplate,
     rationale,
     availableTemplates,
     lastPerformedMap

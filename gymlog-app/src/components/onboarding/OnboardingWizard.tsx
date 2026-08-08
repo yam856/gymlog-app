@@ -62,7 +62,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
 }) => {
   const [step, setStep] = useState<number>(1);
   const [daysPerWeek, setDaysPerWeek] = useState<number>(initialValues?.daysPerWeek ?? 3);
-  const [fitnessGoal, setFitnessGoal] = useState<string>(initialValues?.fitnessGoal ?? GOAL_OPTIONS[0]);
+  const [fitnessGoal, setFitnessGoal] = useState<string>(initialValues?.fitnessGoal ?? GOAL_OPTIONS[0] ?? '');
   const [customGoal, setCustomGoal] = useState<string>('');
   const [workoutSplit, setWorkoutSplit] = useState<WorkoutSplit>(
     initialValues?.workoutSplit ?? 'UPPER_LOWER'
@@ -296,7 +296,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
       <div className="flex justify-between items-center pt-6 mt-6 border-t border-slate-800">
         <div>
           {step > 1 ? (
-            <Button variant="outline" onClick={handleBack} disabled={isSaving}>
+            <Button variant="secondary" onClick={handleBack} disabled={isSaving}>
               Back
             </Button>
           ) : onSkip ? (

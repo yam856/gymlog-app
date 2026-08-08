@@ -259,7 +259,7 @@ async function runAgent(userPrompt: string) {
 
         if (response.ok) {
           const data = await response.json();
-          return { data, modelName };
+          return { data, modelName: modelName ?? 'gemini-flash-latest' };
         }
 
         const errText = await response.text();

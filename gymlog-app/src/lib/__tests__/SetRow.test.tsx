@@ -9,7 +9,7 @@ describe('SetRow Component', () => {
     setNumber: 1,
     weight: 80,
     reps: 10,
-    isCompleted: false,
+    completed: false,
     type: 'normal',
   };
 
@@ -59,7 +59,7 @@ describe('SetRow Component', () => {
     const checkButton = screen.getByLabelText('סמן סט כהושלם');
     fireEvent.click(checkButton);
 
-    expect(updateSetMock).toHaveBeenCalledWith(exerciseId, 'set-1', { isCompleted: true });
+    expect(updateSetMock).toHaveBeenCalledWith(exerciseId, 'set-1', { completed: true });
     expect(startRestTimerMock).toHaveBeenCalledWith(60);
   });
 
