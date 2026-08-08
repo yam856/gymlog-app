@@ -1,0 +1,47 @@
+GymLog App - Autonomous Agent Tasks
+
+==================================================
+CURRENT ACTIVE TASK:
+Execute Step 6 (Express Super-Set Workout Mode)
+==================================================
+
+TASK ROADMAP:
+
+[Step 1] Database Schema & Type Updates
+1. Update prisma/schema.prisma:
+   - Add optional imageUrl field to ExerciseCatalog model.
+   - Add workoutSplit (enum: UPPER_LOWER, PUSH_PULL, PPL, FULL_BODY), daysPerWeek (Int), and fitnessGoal (String) to User model.
+2. Update TypeScript definitions in src/types and src/lib/serializers.ts accordingly.
+3. Run runJest to verify no breaking changes.
+
+[Step 2] Onboarding Wizard Component
+1. Create OnboardingWizard component at src/components/onboarding/OnboardingWizard.tsx:
+   - Allow users to select training days (1-7), fitness goal, and preferred split.
+   - Automatically suggest UPPER_LOWER for users training 3-4 days per week.
+2. Create API route at src/app/api/user/preferences to persist data in Prisma.
+3. Ensure all unit tests pass.
+
+[Step 3] Multi-Program Generation (Upper 1, Upper 2, Lower 1, Lower 2)
+1. Update workout generator in src/lib/workoutGenerator.ts or API routes to support UPPER_1, UPPER_2, LOWER_1, and LOWER_2 templates based on user preferences.
+2. Run runJest to verify.
+
+[Step 4] Exercise Images in UI
+1. Update ActiveWorkoutView.tsx, ExerciseModal, and ExerciseCatalog components to render exercise images (imageUrl).
+2. Fallback to default muscle group icon if imageUrl is unavailable.
+3. Run runJest to verify.
+
+[Step 5] Smart Workout Selection & History Prioritization
+1. Update workout recommendation logic in src/lib/workoutGenerator.ts or API route:
+   - Analyze user's last logged workouts from Prisma DB.
+   - Auto-recommend the most overdue workout option (e.g., UPPER_1 vs UPPER_2 / LOWER_1 vs LOWER_2).
+2. Update Workout Launcher UI (src/components/WorkoutSelector.tsx or dashboard):
+   - Highlight the recommended workout based on history.
+   - Provide quick-select buttons for UPPER_1, UPPER_2, LOWER_1, LOWER_2.
+3. Run runJest to verify test coverage.
+
+[Step 6] Express Super-Set Workout Mode
+1. Update ExerciseCatalog or planner to tag station/equipment compatibility (e.g. cable, dumbbells, bench_bodyweight).
+2. Create Express Super-Set generator logic in src/lib/workoutGenerator.ts:
+   - Pair non-competing muscle groups sharing the same station/equipment.
+3. Update ActiveWorkoutView.tsx to support Super-Set grouped cards and streamlined rest timers.
+4. Run runJest to verify test coverage.

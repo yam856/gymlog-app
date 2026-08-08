@@ -18,6 +18,7 @@ export interface SuggestedExercise {
   muscleGroup: MuscleGroup;
   equipment: EquipmentType;
   category: string | null;
+  imageUrl?: string | null;
   lastPerformance: LastPerformance | null;
 }
 

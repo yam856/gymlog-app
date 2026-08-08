@@ -8,7 +8,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Shell } from '@/components/layout';
 import { Input, Select, Card, EmptyState, SkeletonList, ErrorState } from '@/components/ui';
-import { ExerciseInfoButton } from '@/components/exercises';
+import { ExerciseInfoButton, ExerciseImage } from '@/components/exercises';
 import { useDebouncedValue } from '@/hooks';
 import { api, ApiError } from '@/lib/api';
 import { MUSCLE_GROUPS, type Exercise, type ExerciseListResponse, type MuscleGroup } from '@/types';
@@ -93,11 +93,19 @@ export default function ExercisesPage() {
             <Link key={exercise.id} href={`/exercises/${exercise.id}`}>
               <Card interactive>
                 <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="font-semibold text-gray-900">{exercise.name}</p>
-                    <p className="mt-1 text-sm capitalize text-gray-500">
-                      {exercise.muscleGroup.replace('_', ' ')} &middot; {exercise.equipment}
-                    </p>
+                  <div className="flex items-center gap-3 min-w-0">
+                    <ExerciseImage
+                      imageUrl={exercise.imageUrl}
+                      muscleGroup={exercise.muscleGroup}
+                      alt={exercise.name}
+                      className="w-12 h-12 rounded-lg bg-brand-50 border border-brand-100 flex items-center justify-center shrink-0 overflow-hidden"
+                    />
+                    <div className="min-w-0">
+                      <p className="font-semibold text-gray-900">{exercise.name}</p>
+                      <p className="mt-1 text-sm capitalize text-gray-500">
+                        {exercise.muscleGroup.replace('_', ' ')} &middot; {exercise.equipment}
+                      </p>
+                    </div>
                   </div>
                   <ExerciseInfoButton
                     name={exercise.name}
@@ -105,7 +113,8 @@ export default function ExercisesPage() {
                       muscleGroup: exercise.muscleGroup,
                       equipment: exercise.equipment,
                       category: exercise.category,
-                      description: exercise.description
+                      description: exercise.description,
+                      imageUrl: exercise.imageUrl
                     }}
                   />
                 </div>

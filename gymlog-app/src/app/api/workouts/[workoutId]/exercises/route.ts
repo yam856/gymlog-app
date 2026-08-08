@@ -1,5 +1,6 @@
 /**
  * POST /api/workouts/:workoutId/exercises — Add an exercise to an active workout (Task 2.2).
+ * Handles exerciseId even if it does not exist in Prisma/Database catalog by automatically creating or resolving it.
  */
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
@@ -27,15 +28,46 @@ export async function POST(request: NextRequest, { params }: { params: { workout
   }
 
   const body = await request.json().catch(() => ({}));
-  const { exerciseId } = body as { exerciseId?: string };
+  const { exerciseId, exerciseName } = body as { exerciseId?: string; exerciseName?: string };
 
-  if (!exerciseId) {
+  if (!exerciseId && !exerciseName) {
     return NextResponse.json({ error: 'exerciseId is required.' }, { status: 400 });
   }
 
-  const exercise = await prisma.exerciseCatalog.findUnique({ where: { id: exerciseId } });
+  let exercise = exerciseId
+    ? await prisma.exerciseCatalog.findUnique({ where: { id: exerciseId } })
+    : null;
+
+  if (!exercise && exerciseName) {
+    exercise = await prisma.exerciseCatalog.findUnique({ where: { name: exerciseName } });
+  }
+
   if (!exercise) {
-    return NextResponse.json({ error: 'Exercise not found in catalog.' }, { status: 404 });
+    const nameToUse = exerciseName || (exerciseId ? `Exercise (${exerciseId})` : 'Custom Exercise');
+
+    const existingByName = await prisma.exerciseCatalog.findUnique({ where: { name: nameToUse } });
+    if (existingByName) {
+      exercise = existingByName;
+    } else {
+      try {
+        exercise = await prisma.exerciseCatalog.create({
+          data: {
+            ...(exerciseId ? { id: exerciseId } : {}),
+            name: nameToUse,
+            muscleGroup: 'full_body',
+            equipment: 'other'
+          }
+        });
+      } catch (_err) {
+        exercise = await prisma.exerciseCatalog.create({
+          data: {
+            name: `${nameToUse} (${Date.now()})`,
+            muscleGroup: 'full_body',
+            equipment: 'other'
+          }
+        });
+      }
+    }
   }
 
   const currentCount = await prisma.workoutExercise.count({ where: { workoutId: workout.id } });

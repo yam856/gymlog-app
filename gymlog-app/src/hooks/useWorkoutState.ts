@@ -38,11 +38,16 @@ export function useWorkoutState() {
   );
 
   const addExercise = useCallback(
-    async (workoutId: string, exerciseId: string, exerciseName: string) => {
-      const workoutExercise = await api.post<{ id: string }>(`/api/workouts/${workoutId}/exercises`, {
-        exerciseId
-      });
-      store.addExercise(workoutExercise.id, exerciseId, exerciseName);
+    async (workoutId: string, exerciseId: string, exerciseName?: string) => {
+      const resolvedName = exerciseName || exerciseId;
+      const workoutExercise = await api.post<{ id: string; exerciseId?: string }>(
+        `/api/workouts/${workoutId}/exercises`,
+        {
+          exerciseId,
+          exerciseName: resolvedName
+        }
+      );
+      store.addExercise(workoutExercise.id, workoutExercise.exerciseId || exerciseId, resolvedName);
       return workoutExercise;
     },
     [store]

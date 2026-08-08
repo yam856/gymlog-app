@@ -147,7 +147,7 @@ export function describePlanRationale(
 }
 
 // ---------------------------------------------------------------------------
-// Plan assembly
+// Plan assembly & Station tagging
 // ---------------------------------------------------------------------------
 
 export interface PlanCandidateExercise {
@@ -156,6 +156,30 @@ export interface PlanCandidateExercise {
   muscleGroup: MuscleGroup;
   equipment: EquipmentType;
   category: string | null;
+  imageUrl?: string | null;
+  station?: string | null;
+}
+
+/**
+ * Determine or infer equipment station compatibility for Express Super-Sets.
+ */
+export function getStationForExercise(exercise: {
+  equipment: EquipmentType | string;
+  name?: string;
+  station?: string | null;
+}): string {
+  if (exercise.station) return exercise.station;
+
+  const eq = (exercise.equipment || '').toLowerCase();
+  const name = (exercise.name || '').toLowerCase();
+
+  if (eq === 'cable' || name.includes('cable') || name.includes('lat pulldown')) return 'cable';
+  if (eq === 'dumbbell' || eq === 'dumbbells' || name.includes('dumbbell') || name.includes('db ')) return 'dumbbells';
+  if (eq === 'barbell' || name.includes('barbell') || name.includes('bench press')) return 'barbell';
+  if (eq === 'bodyweight' || name.includes('pull-up') || name.includes('dip') || name.includes('push-up')) return 'bench_bodyweight';
+  if (eq === 'machine' || name.includes('leg press') || name.includes('leg extension') || name.includes('leg curl')) return 'machine';
+
+  return 'dumbbells';
 }
 
 export interface ExerciseUsageStat {

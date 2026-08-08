@@ -54,3 +54,11 @@ export function CardTitle({ className, children, ...rest }: HTMLAttributes<HTMLH
     </h3>
   );
 }
+
+export function CardDescription({ className, children, ...rest }: HTMLAttributes<HTMLParagraphElement>) {
+  return (
+    <p className={cn('text-sm text-gray-500', className)} {...rest}>
+      {children}
+    </p>
+  );
+}

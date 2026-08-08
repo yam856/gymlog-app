@@ -6,3 +6,4 @@ export * from './Toast';
 export * from './Select';
 export * from './Skeleton';
 export * from './EmptyState';
+export * from './Badge';

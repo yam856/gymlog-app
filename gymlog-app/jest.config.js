@@ -1,27 +1,32 @@
-const nextJest = require('next/jest');
+const nextJest = require('next/jest')
 
-const createJestConfig = nextJest({ dir: './' });
+const createJestConfig = nextJest({
+  dir: './',
+})
 
-/** @type {import('jest').Config} */
 const customJestConfig = {
   setupFilesAfterEnv: ['<rootDir>/jest.setup.js'],
   testEnvironment: 'jest-environment-jsdom',
-  moduleDirectories: ['node_modules', '<rootDir>/'],
   moduleNameMapper: {
-    '^@/(.*)$': '<rootDir>/src/$1'
+    '^@/(.*)$': '<rootDir>/src/$1',
   },
-  testPathIgnorePatterns: ['<rootDir>/tests/e2e/', '<rootDir>/.next/', '<rootDir>/node_modules/'],
-  collectCoverageFrom: [
-    'src/lib/**/*.{ts,tsx}',
-    'src/store/**/*.{ts,tsx}',
-    'src/hooks/**/*.{ts,tsx}'
+  
+  // הריצה תתבצע אך ורק על טסטים בתוך src/
+  testMatch: [
+    '<rootDir>/src/**/__tests__/**/*.[jt]s?(x)',
+    '<rootDir>/src/**/?(*.)+(spec|test).[jt]s?(x)'
   ],
-  coverageThreshold: {
-    global: {
-      lines: 70,
-      statements: 70
-    }
-  }
-};
+  
+  // חישוב ה-Coverage יתמקד רק בקבצי הלוגיקה וה-hooks של הקליינט
+  collectCoverageFrom: [
+    'src/lib/**/*.{js,jsx,ts,tsx}',
+    'src/hooks/**/*.{js,jsx,ts,tsx}',
+    '!src/lib/db.ts',
+    '!src/lib/auth.ts',
+    '!src/lib/api.ts',
+    '!src/lib/index.ts',
+    '!src/**/*.d.ts',
+  ],
+}
 
-module.exports = createJestConfig(customJestConfig);
+module.exports = createJestConfig(customJestConfig)

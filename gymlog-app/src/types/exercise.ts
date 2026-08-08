@@ -30,6 +30,8 @@ export interface Exercise {
   id: string;
   name: string;
   description: string | null;
+  imageUrl?: string | null;
+  station?: string | null;
   muscleGroup: MuscleGroup;
   equipment: EquipmentType;
   category: string | null;

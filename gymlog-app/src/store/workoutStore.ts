@@ -23,6 +23,10 @@ interface DraftWorkoutExercise {
   id: string; // matches WorkoutExercise.id once persisted server-side
   exerciseId: string;
   exerciseName: string;
+  imageUrl?: string | null;
+  muscleGroup?: string | null;
+  superSetGroupId?: string | null;
+  superSetStation?: string | null;
   order: number;
   sets: DraftSet[];
 }
@@ -30,6 +34,7 @@ interface DraftWorkoutExercise {
 interface DraftWorkout {
   id: string; // matches Workout.id
   startedAt: string;
+  isExpressSuperSet?: boolean;
   exercises: DraftWorkoutExercise[];
 }
 
@@ -50,7 +55,15 @@ interface WorkoutState {
   discardWorkout: () => void;
 
   // Exercises
-  addExercise: (workoutExerciseId: string, exerciseId: string, exerciseName: string) => void;
+  addExercise: (
+    workoutExerciseId: string,
+    exerciseId: string,
+    exerciseName: string,
+    imageUrl?: string | null,
+    muscleGroup?: string | null,
+    superSetGroupId?: string | null,
+    superSetStation?: string | null
+  ) => void;
   removeExercise: (workoutExerciseId: string) => void;
 
   // Sets
@@ -79,6 +92,8 @@ function mapServerWorkoutToDraft(workout: Workout): DraftWorkout {
         id: we.id,
         exerciseId: we.exerciseId,
         exerciseName: we.exercise.name,
+        imageUrl: we.exercise.imageUrl,
+        muscleGroup: we.exercise.muscleGroup,
         order: we.order,
         sets: we.sets.map((set: SetEntry) => ({
           id: set.id,
@@ -113,7 +128,15 @@ export const useWorkoutStore = create<WorkoutState>()(
 
       discardWorkout: () => set({ activeWorkout: null }),
 
-      addExercise: (workoutExerciseId, exerciseId, exerciseName) => {
+      addExercise: (
+        workoutExerciseId,
+        exerciseId,
+        exerciseName,
+        imageUrl,
+        muscleGroup,
+        superSetGroupId,
+        superSetStation
+      ) => {
         const current = get().activeWorkout;
         if (!current) return;
         const nextOrder = current.exercises.length;
@@ -122,7 +145,17 @@ export const useWorkoutStore = create<WorkoutState>()(
             ...current,
             exercises: [
               ...current.exercises,
-              { id: workoutExerciseId, exerciseId, exerciseName, order: nextOrder, sets: [] }
+              {
+                id: workoutExerciseId,
+                exerciseId,
+                exerciseName,
+                imageUrl,
+                muscleGroup,
+                superSetGroupId,
+                superSetStation,
+                order: nextOrder,
+                sets: []
+              }
             ]
           }
         });

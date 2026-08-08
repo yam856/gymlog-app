@@ -13,7 +13,7 @@ type WorkoutWithRelations = Awaited<ReturnType<typeof prisma.workout.findFirstOr
     workoutId: string;
     exerciseId: string;
     order: number;
-    exercise: { id: string; name: string; description: string | null; muscleGroup: string; equipment: string; category: string | null; createdAt: Date; updatedAt: Date };
+    exercise: { id: string; name: string; description: string | null; imageUrl?: string | null; muscleGroup: string; equipment: string; category: string | null; createdAt: Date; updatedAt: Date };
     sets: Array<{ id: string; workoutExerciseId: string; setNumber: number; reps: number; weight: number; unit: string; rpe: number | null; isPersonalRecord: boolean; completedAt: Date | null }>;
   }>;
 };
@@ -33,6 +33,7 @@ export function serializeWorkout(workout: WorkoutWithRelations) {
       order: we.order,
       exercise: {
         ...we.exercise,
+        imageUrl: we.exercise.imageUrl ?? null,
         createdAt: we.exercise.createdAt.toISOString(),
         updatedAt: we.exercise.updatedAt.toISOString()
       },

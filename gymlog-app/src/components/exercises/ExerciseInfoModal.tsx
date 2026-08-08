@@ -12,12 +12,14 @@ import { Modal, Skeleton } from '@/components/ui';
 import { getFormGuide } from '@/lib/exerciseKnowledge';
 import type { EquipmentType, MuscleGroup } from '@/types';
 import { FormGuideSections } from './FormGuideSections';
+import { ExerciseImage } from './ExerciseImage';
 
 export interface ExerciseInfoMeta {
   muscleGroup: MuscleGroup;
   equipment: EquipmentType;
   category?: string | null;
   description?: string | null;
+  imageUrl?: string | null;
 }
 
 export interface ExerciseInfoModalProps {
@@ -42,12 +44,21 @@ export function ExerciseInfoModal({ isOpen, onClose, name, meta, errorMessage }:
         </div>
       ) : (
         <>
-          <p className="mb-3 text-xs capitalize text-gray-500">
-            {meta.muscleGroup.replace('_', ' ')} &middot; {meta.equipment}
-            {meta.category ? ` · ${meta.category}` : ''}
-          </p>
-
-          {meta.description && <p className="mb-4 text-sm text-gray-600">{meta.description}</p>}
+          <div className="mb-4 flex items-center gap-3">
+            <ExerciseImage
+              imageUrl={meta.imageUrl}
+              muscleGroup={meta.muscleGroup}
+              alt={name}
+              className="w-16 h-16 rounded-lg bg-brand-50 border border-brand-100 flex items-center justify-center shrink-0 overflow-hidden"
+            />
+            <div>
+              <p className="text-xs capitalize font-semibold text-brand-700">
+                {meta.muscleGroup.replace('_', ' ')} &middot; {meta.equipment}
+                {meta.category ? ` · ${meta.category}` : ''}
+              </p>
+              {meta.description && <p className="mt-1 text-sm text-gray-600">{meta.description}</p>}
+            </div>
+          </div>
 
           <FormGuideSections guide={getFormGuide({ name, ...meta })} />
         </>
