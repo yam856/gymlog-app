@@ -5,7 +5,7 @@
   "description": "GymLog - mobile-first workout logging & progress tracking application",
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "npx cross-env NODE_ENV=production next build",
     "start": "next start",
     "lint": "next lint",
     "type-check": "tsc --noEmit",

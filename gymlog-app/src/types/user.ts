@@ -8,6 +8,8 @@ export interface UserPreferences {
   workoutSplit?: WorkoutSplit | null;
   daysPerWeek?: number | null;
   fitnessGoal?: string | null;
+  height?: number | null;
+  weight?: number | null;
 }
 
 export interface UserProfile extends UserPreferences {

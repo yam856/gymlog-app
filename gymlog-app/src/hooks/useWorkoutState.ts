@@ -40,14 +40,45 @@ export function useWorkoutState() {
   const addExercise = useCallback(
     async (workoutId: string, exerciseId: string, exerciseName?: string) => {
       const resolvedName = exerciseName || exerciseId;
-      const workoutExercise = await api.post<{ id: string; exerciseId?: string }>(
+      const workoutExercise = await api.post<{
+        id: string;
+        exerciseId?: string;
+        sets?: Array<{
+          id: string;
+          reps: number | null;
+          weight: number | null;
+          unit: WeightUnit;
+          rpe: number | null;
+          completedAt: string | null;
+        }>;
+      }>(
         `/api/workouts/${workoutId}/exercises`,
         {
           exerciseId,
           exerciseName: resolvedName
         }
       );
-      store.addExercise(workoutExercise.id, workoutExercise.exerciseId || exerciseId, resolvedName);
+
+      const serverSets =
+        workoutExercise.sets?.map((s) => ({
+          id: s.id,
+          reps: s.reps,
+          weight: s.weight,
+          unit: s.unit || 'kg',
+          rpe: s.rpe,
+          completed: Boolean(s.completedAt)
+        })) ?? [];
+
+      store.addExercise(
+        workoutExercise.id,
+        workoutExercise.exerciseId || exerciseId,
+        resolvedName,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        serverSets
+      );
       return workoutExercise;
     },
     [store]

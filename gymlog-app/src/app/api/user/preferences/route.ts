@@ -20,6 +20,8 @@ export async function GET(request: NextRequest) {
       workoutSplit: true,
       daysPerWeek: true,
       fitnessGoal: true,
+      height: true,
+      weight: true,
     },
   });
 
@@ -32,6 +34,8 @@ export async function GET(request: NextRequest) {
       workoutSplit: user.workoutSplit,
       daysPerWeek: user.daysPerWeek,
       fitnessGoal: user.fitnessGoal,
+      height: user.height,
+      weight: user.weight,
     },
   });
 }
@@ -49,7 +53,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
   }
 
-  const { workoutSplit, daysPerWeek, fitnessGoal } = body;
+  const { workoutSplit, daysPerWeek, fitnessGoal, height, weight } = body;
 
   if (daysPerWeek !== undefined && daysPerWeek !== null) {
     const daysNum = Number(daysPerWeek);
@@ -70,12 +74,34 @@ export async function POST(request: NextRequest) {
     }
   }
 
+  if (height !== undefined && height !== null) {
+    const heightNum = Number(height);
+    if (isNaN(heightNum) || heightNum <= 0) {
+      return NextResponse.json(
+        { error: 'height must be a positive number' },
+        { status: 400 }
+      );
+    }
+  }
+
+  if (weight !== undefined && weight !== null) {
+    const weightNum = Number(weight);
+    if (isNaN(weightNum) || weightNum <= 0) {
+      return NextResponse.json(
+        { error: 'weight must be a positive number' },
+        { status: 400 }
+      );
+    }
+  }
+
   const updatedUser = await prisma.user.update({
     where: { id: userId },
     data: {
       ...(workoutSplit !== undefined && { workoutSplit }),
       ...(daysPerWeek !== undefined && { daysPerWeek }),
       ...(fitnessGoal !== undefined && { fitnessGoal }),
+      ...(height !== undefined && { height: height === null ? null : Number(height) }),
+      ...(weight !== undefined && { weight: weight === null ? null : Number(weight) }),
     },
     select: {
       id: true,
@@ -84,6 +110,8 @@ export async function POST(request: NextRequest) {
       workoutSplit: true,
       daysPerWeek: true,
       fitnessGoal: true,
+      height: true,
+      weight: true,
     },
   });
 
@@ -93,6 +121,8 @@ export async function POST(request: NextRequest) {
       workoutSplit: updatedUser.workoutSplit,
       daysPerWeek: updatedUser.daysPerWeek,
       fitnessGoal: updatedUser.fitnessGoal,
+      height: updatedUser.height,
+      weight: updatedUser.weight,
     },
     user: updatedUser,
   });

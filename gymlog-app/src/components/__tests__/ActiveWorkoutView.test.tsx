@@ -3,7 +3,7 @@ import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
 import { ActiveWorkoutView } from '../ActiveWorkoutView';
 import { useWorkoutStore, DraftWorkout } from '@/store/workoutStore';
 
-const mockWorkout: DraftWorkout = {
+const getMockWorkout = (): DraftWorkout => ({
   id: 'workout_123',
   startedAt: new Date(Date.now() - 3665000).toISOString(), // 1 hour, 1 minute, 5 seconds ago
   exercises: [
@@ -32,7 +32,7 @@ const mockWorkout: DraftWorkout = {
       ]
     }
   ]
-};
+});
 
 const mockSuperSetWorkout: DraftWorkout = {
   id: 'workout_express_1',
@@ -67,8 +67,11 @@ const mockSuperSetWorkout: DraftWorkout = {
 };
 
 describe('ActiveWorkoutView Component', () => {
+  let mockWorkout: DraftWorkout;
+
   beforeEach(() => {
     jest.useFakeTimers();
+    mockWorkout = getMockWorkout();
     // Reset store state
     useWorkoutStore.setState({
       activeWorkout: null,

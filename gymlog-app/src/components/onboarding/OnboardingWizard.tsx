@@ -11,6 +11,8 @@ export interface OnboardingWizardProps {
     workoutSplit?: WorkoutSplit;
   };
   onComplete?: (preferences: {
+    height: number;
+    weight: number;
     daysPerWeek: number;
     fitnessGoal: string;
     workoutSplit: WorkoutSplit;
@@ -140,6 +142,8 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
 
     const finalGoal = fitnessGoal === 'Custom' ? customGoal.trim() : fitnessGoal;
     const payload = {
+      height,
+      weight,
       daysPerWeek,
       fitnessGoal: finalGoal || 'General Fitness',
       workoutSplit,

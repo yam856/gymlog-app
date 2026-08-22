@@ -90,12 +90,16 @@ describe('OnboardingWizard', () => {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          height: 175,
+          weight: 70,
           daysPerWeek: 3,
           fitnessGoal: 'General Fitness',
           workoutSplit: 'UPPER_LOWER',
         }),
       });
       expect(handleComplete).toHaveBeenCalledWith({
+        height: 175,
+        weight: 70,
         daysPerWeek: 3,
         fitnessGoal: 'General Fitness',
         workoutSplit: 'UPPER_LOWER',

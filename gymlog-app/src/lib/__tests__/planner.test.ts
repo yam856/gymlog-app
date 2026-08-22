@@ -3,14 +3,25 @@ import {
   classifyWorkoutPattern,
   startOfTrainingWeek,
   suggestNextPattern,
+  getGoalParametersForExercise,
   type PlanCandidateExercise
 } from '../planner';
 
 describe('classifyWorkoutPattern', () => {
-  it('returns the majority primary pattern', () => {
+  it('returns the majority primary pattern for PPL', () => {
     expect(classifyWorkoutPattern(['chest', 'chest', 'triceps', 'back'])).toBe('push');
     expect(classifyWorkoutPattern(['back', 'back', 'biceps', 'chest'])).toBe('pull');
     expect(classifyWorkoutPattern(['legs', 'glutes'])).toBe('legs');
+  });
+
+  it('classifies Upper/Lower splits correctly', () => {
+    expect(classifyWorkoutPattern(['chest', 'back', 'shoulders'], 'UPPER_LOWER')).toBe('upper');
+    expect(classifyWorkoutPattern(['legs', 'glutes', 'core'], 'UPPER_LOWER')).toBe('lower');
+  });
+
+  it('classifies Push/Pull splits correctly', () => {
+    expect(classifyWorkoutPattern(['chest', 'triceps', 'shoulders'], 'PUSH_PULL')).toBe('push');
+    expect(classifyWorkoutPattern(['back', 'biceps'], 'PUSH_PULL')).toBe('pull');
   });
 
   it('ignores non-primary groups and returns null when none remain', () => {
@@ -28,41 +39,84 @@ describe('suggestNextPattern', () => {
     expect(suggestNextPattern([])).toBe('push');
   });
 
-  it('advances the rotation from the most recent session', () => {
-    expect(suggestNextPattern([{ startedAt: '2026-07-27T10:00:00Z', pattern: 'push' }])).toBe('pull');
-    expect(suggestNextPattern([{ startedAt: '2026-07-27T10:00:00Z', pattern: 'pull' }])).toBe('legs');
+  it('advances the rotation from the most recent session in PPL', () => {
+    expect(suggestNextPattern([{ startedAt: '2026-07-27T10:00:00Z', pattern: 'push' }], 'PPL')).toBe('pull');
+    expect(suggestNextPattern([{ startedAt: '2026-07-27T10:00:00Z', pattern: 'pull' }], 'PPL')).toBe('legs');
   });
 
-  it('picks up a pattern missed earlier in the week rather than skipping it', () => {
-    // Trained push, then legs — pull was skipped and should come back next.
-    const next = suggestNextPattern([
-      { startedAt: '2026-07-25T10:00:00Z', pattern: 'push' },
-      { startedAt: '2026-07-27T10:00:00Z', pattern: 'legs' }
-    ]);
+  it('alternates Upper / Lower for UPPER_LOWER split', () => {
+    expect(suggestNextPattern([], 'UPPER_LOWER')).toBe('upper');
+    expect(suggestNextPattern([{ startedAt: '2026-07-27T10:00:00Z', pattern: 'upper' }], 'UPPER_LOWER')).toBe('lower');
+    expect(suggestNextPattern([{ startedAt: '2026-07-27T10:00:00Z', pattern: 'lower' }], 'UPPER_LOWER')).toBe('upper');
+  });
+
+  it('alternates Push / Pull for PUSH_PULL split', () => {
+    expect(suggestNextPattern([], 'PUSH_PULL')).toBe('push');
+    expect(suggestNextPattern([{ startedAt: '2026-07-27T10:00:00Z', pattern: 'push' }], 'PUSH_PULL')).toBe('pull');
+    expect(suggestNextPattern([{ startedAt: '2026-07-27T10:00:00Z', pattern: 'pull' }], 'PUSH_PULL')).toBe('push');
+  });
+
+  it('returns full_body for FULL_BODY split', () => {
+    expect(suggestNextPattern([], 'FULL_BODY')).toBe('full_body');
+    expect(suggestNextPattern([{ startedAt: '2026-07-27T10:00:00Z', pattern: 'full_body' }], 'FULL_BODY')).toBe('full_body');
+  });
+
+  it('picks up a pattern missed earlier in the week rather than skipping it in PPL', () => {
+    const next = suggestNextPattern(
+      [
+        { startedAt: '2026-07-25T10:00:00Z', pattern: 'push' },
+        { startedAt: '2026-07-27T10:00:00Z', pattern: 'legs' }
+      ],
+      'PPL'
+    );
     expect(next).toBe('pull');
   });
 
   it('wraps into a second round once all patterns are covered', () => {
-    const next = suggestNextPattern([
-      { startedAt: '2026-07-24T10:00:00Z', pattern: 'push' },
-      { startedAt: '2026-07-25T10:00:00Z', pattern: 'pull' },
-      { startedAt: '2026-07-26T10:00:00Z', pattern: 'legs' }
-    ]);
+    const next = suggestNextPattern(
+      [
+        { startedAt: '2026-07-24T10:00:00Z', pattern: 'push' },
+        { startedAt: '2026-07-25T10:00:00Z', pattern: 'pull' },
+        { startedAt: '2026-07-26T10:00:00Z', pattern: 'legs' }
+      ],
+      'PPL'
+    );
     expect(next).toBe('push');
   });
 
   it('ignores unclassifiable (cardio-only) sessions', () => {
-    const next = suggestNextPattern([
-      { startedAt: '2026-07-27T10:00:00Z', pattern: null },
-      { startedAt: '2026-07-26T10:00:00Z', pattern: 'push' }
-    ]);
+    const next = suggestNextPattern(
+      [
+        { startedAt: '2026-07-27T10:00:00Z', pattern: null },
+        { startedAt: '2026-07-26T10:00:00Z', pattern: 'push' }
+      ],
+      'PPL'
+    );
     expect(next).toBe('pull');
+  });
+});
+
+describe('getGoalParametersForExercise', () => {
+  it('returns lower rep range (4-6) for strength goal on compound exercises', () => {
+    const params = getGoalParametersForExercise('Build Muscle & Strength', 'compound');
+    expect(params.targetReps).toBe('4-6');
+    expect(params.targetSets).toBe(4);
+  });
+
+  it('returns higher rep range (12-15) for endurance/fat loss goal', () => {
+    const params = getGoalParametersForExercise('Fat Loss & Toning', 'compound');
+    expect(params.targetReps).toBe('12-15');
+    expect(params.targetSets).toBe(3);
+  });
+
+  it('returns standard rep range (8-10) for hypertrophy goal', () => {
+    const params = getGoalParametersForExercise('General Fitness', 'compound');
+    expect(params.targetReps).toBe('8-10');
   });
 });
 
 describe('startOfTrainingWeek', () => {
   it('snaps back to Monday midnight', () => {
-    // 2026-07-28 is a Tuesday.
     const start = startOfTrainingWeek(new Date(2026, 6, 28, 15, 30));
     expect(start.getDay()).toBe(1);
     expect(start.getDate()).toBe(27);
@@ -70,7 +124,6 @@ describe('startOfTrainingWeek', () => {
   });
 
   it('treats Sunday as the end of the current week', () => {
-    // 2026-08-02 is a Sunday -> week started Monday 2026-07-27.
     const start = startOfTrainingWeek(new Date(2026, 7, 2, 9, 0));
     expect(start.getDate()).toBe(27);
     expect(start.getMonth()).toBe(6);

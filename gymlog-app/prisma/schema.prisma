@@ -82,6 +82,8 @@ model User {
   workoutSplit  WorkoutSplit?
   daysPerWeek   Int?
   fitnessGoal   String?
+  height        Float?
+  weight        Float?
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
 

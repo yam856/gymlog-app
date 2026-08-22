@@ -1,11 +1,11 @@
 /**
  * GET /api/workouts/suggestion — Feature 2: Automated Session Builder.
  *
- * Replaces the blank-canvas start experience: infers where the user is in
- * their weekly Push/Pull/Legs split from the sessions they already completed
- * this week, then assembles a suggested exercise list ranked by familiarity
- * and balanced across the pattern's muscle groups. Each suggestion carries
- * the user's most recent performance so the logging inputs can pre-fill.
+ * Reads user preferences (workoutSplit, daysPerWeek, fitnessGoal, height, weight)
+ * saved during onboarding and dynamically determines the next suggested workout session
+ * based on the chosen split (UPPER_LOWER, PUSH_PULL, PPL, FULL_BODY) considering recent completed workouts.
+ * Adjusts exercise selection and rep ranges according to fitnessGoal.
+ * Each suggestion carries the user's most recent performance so logging inputs can pre-fill.
  *
  * Query params:
  *   size — number of exercises to suggest (1..10, default 5)
@@ -22,13 +22,13 @@ import {
   startOfTrainingWeek,
   DEFAULT_PLAN_SIZE,
   PATTERN_LABELS,
-  PRIMARY_PATTERNS,
   type ExerciseUsageStat,
   type MovementPattern,
   type PlanCandidateExercise
 } from '@/lib/planner';
 import { summarizeLastPerformance } from '@/lib/history';
 import type { MuscleGroup, SuggestedExercise, WorkoutSuggestionResponse } from '@/types';
+import type { WorkoutSplit } from '@/types/user';
 
 export async function GET(request: NextRequest) {
   const session = await getServerSession(authOptions);
@@ -42,7 +42,18 @@ export async function GET(request: NextRequest) {
 
   const weekStart = startOfTrainingWeek();
 
-  const [completedWorkouts, inProgressWorkout, catalog] = await Promise.all([
+  // 1. Read user preferences saved during onboarding
+  const [user, completedWorkouts, inProgressWorkout, catalog] = await Promise.all([
+    prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        workoutSplit: true,
+        daysPerWeek: true,
+        fitnessGoal: true,
+        height: true,
+        weight: true
+      }
+    }),
     prisma.workout.findMany({
       where: { userId, status: 'completed' },
       orderBy: { startedAt: 'desc' },
@@ -58,9 +69,12 @@ export async function GET(request: NextRequest) {
       include: { workoutExercises: { select: { exerciseId: true } } }
     }),
     prisma.exerciseCatalog.findMany({
-      select: { id: true, name: true, muscleGroup: true, equipment: true, category: true }
+      select: { id: true, name: true, muscleGroup: true, equipment: true, category: true, imageUrl: true }
     })
   ]);
+
+  const workoutSplit: WorkoutSplit = user?.workoutSplit || 'PPL';
+  const fitnessGoal = user?.fitnessGoal || 'hypertrophy';
 
   // --- Where are we in the split this week? -------------------------------
   const sessionsThisWeek = completedWorkouts
@@ -68,13 +82,15 @@ export async function GET(request: NextRequest) {
     .map((workout) => ({
       startedAt: workout.startedAt,
       pattern: classifyWorkoutPattern(
-        workout.workoutExercises.map((we) => we.exercise.muscleGroup as MuscleGroup)
+        workout.workoutExercises.map((we) => we.exercise.muscleGroup as MuscleGroup),
+        workoutSplit
       )
     }));
 
-  const pattern = suggestNextPattern(sessionsThisWeek);
-  const patternsTrainedThisWeek = PRIMARY_PATTERNS.filter((p) =>
-    sessionsThisWeek.some((s) => s.pattern === p)
+  // Dynamically determine the next pattern based on chosen split & completed sessions
+  const pattern = suggestNextPattern(sessionsThisWeek, workoutSplit);
+  const patternsTrainedThisWeek = Array.from(
+    new Set(sessionsThisWeek.map((s) => s.pattern).filter(Boolean))
   ) as MovementPattern[];
 
   // --- Familiarity signal across the user's whole history -----------------
@@ -88,19 +104,20 @@ export async function GET(request: NextRequest) {
         usageByExercise.set(we.exerciseId, {
           exerciseId: we.exerciseId,
           timesPerformed: 1,
-          // completedWorkouts is ordered desc, so the first sighting is the latest.
           lastPerformedAt: workout.startedAt.toISOString()
         });
       }
     }
   }
 
+  // Build suggested plan incorporating fitnessGoal and split choice
   const plan = buildSuggestedPlan({
     pattern,
     catalog: catalog as PlanCandidateExercise[],
     usage: Array.from(usageByExercise.values()),
     excludeExerciseIds: inProgressWorkout?.workoutExercises.map((we) => we.exerciseId) ?? [],
-    targetCount: size
+    targetCount: size,
+    fitnessGoal
   });
 
   // --- Weight & rep memory for each suggested exercise --------------------
@@ -143,16 +160,27 @@ export async function GET(request: NextRequest) {
     muscleGroup: exercise.muscleGroup,
     equipment: exercise.equipment,
     category: exercise.category,
+    imageUrl: exercise.imageUrl,
+    targetSets: exercise.targetSets,
+    targetReps: exercise.targetReps,
+    targetRpe: exercise.targetRpe,
     lastPerformance: summarizeLastPerformance(setsByExercise.get(exercise.id) ?? [])
   }));
 
-  const response: WorkoutSuggestionResponse = {
+  const response: WorkoutSuggestionResponse & { userPreferences?: any } = {
     pattern,
-    patternLabel: PATTERN_LABELS[pattern],
-    rationale: describePlanRationale(pattern, sessionsThisWeek),
+    patternLabel: PATTERN_LABELS[pattern] || 'Workout',
+    rationale: describePlanRationale(pattern, sessionsThisWeek, workoutSplit),
     patternsTrainedThisWeek,
     sessionsThisWeek: sessionsThisWeek.length,
-    exercises
+    exercises,
+    userPreferences: {
+      workoutSplit: user?.workoutSplit ?? null,
+      daysPerWeek: user?.daysPerWeek ?? null,
+      fitnessGoal: user?.fitnessGoal ?? null,
+      height: user?.height ?? null,
+      weight: user?.weight ?? null,
+    }
   };
 
   return NextResponse.json(response);

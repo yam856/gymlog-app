@@ -62,7 +62,8 @@ interface WorkoutState {
     imageUrl?: string | null,
     muscleGroup?: string | null,
     superSetGroupId?: string | null,
-    superSetStation?: string | null
+    superSetStation?: string | null,
+    initialSets?: DraftSet[]
   ) => void;
   removeExercise: (workoutExerciseId: string) => void;
 
@@ -135,7 +136,8 @@ export const useWorkoutStore = create<WorkoutState>()(
         imageUrl,
         muscleGroup,
         superSetGroupId,
-        superSetStation
+        superSetStation,
+        initialSets = []
       ) => {
         const current = get().activeWorkout;
         if (!current) return;
@@ -154,7 +156,7 @@ export const useWorkoutStore = create<WorkoutState>()(
                 superSetGroupId,
                 superSetStation,
                 order: nextOrder,
-                sets: []
+                sets: initialSets
               }
             ]
           }
@@ -180,17 +182,24 @@ export const useWorkoutStore = create<WorkoutState>()(
         set({
           activeWorkout: {
             ...current,
-            exercises: current.exercises.map((exercise) =>
-              exercise.id === workoutExerciseId
-                ? {
-                    ...exercise,
-                    sets: [
-                      ...exercise.sets,
-                      { id: newSetId, reps: null, weight: null, unit: 'kg', rpe: null, completed: false }
-                    ]
+            exercises: current.exercises.map((exercise) => {
+              if (exercise.id !== workoutExerciseId) return exercise;
+              const lastSet = exercise.sets[exercise.sets.length - 1];
+              return {
+                ...exercise,
+                sets: [
+                  ...exercise.sets,
+                  {
+                    id: newSetId,
+                    reps: lastSet?.reps ?? null,
+                    weight: lastSet?.weight ?? null,
+                    unit: lastSet?.unit ?? 'kg',
+                    rpe: lastSet?.rpe ?? null,
+                    completed: false
                   }
-                : exercise
-            )
+                ]
+              };
+            })
           }
         });
 
