@@ -4,6 +4,7 @@
  * from a server component) and renders inside the authenticated Shell.
  */
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/db';
@@ -12,9 +13,14 @@ import { Card, CardHeader, CardTitle, Button, EmptyState } from '@/components/ui
 import { computeTotalVolume, filterWorkoutsWithinDays, computeStreakDays, computeDurationMinutes } from '@/lib/analytics';
 import { formatDate } from '@/lib/utils';
 
+export const dynamic = 'force-dynamic';
+
 export default async function DashboardPage() {
   const session = await getServerSession(authOptions);
-  const userId = (session!.user as { id: string }).id;
+  if (!session?.user) {
+    redirect('/login');
+  }
+  const userId = (session.user as { id: string }).id;
 
   const completedWorkouts = await prisma.workout.findMany({
     where: { userId, status: 'completed' },
@@ -34,7 +40,6 @@ export default async function DashboardPage() {
     <Shell>
       <div className="mb-6 flex items-center justify-between">
         <h1 className="text-2xl font-bold text-gray-900">Dashboard</h1>
-	<h1>Test Vercel Deploy</h1>
         <Link href="/workouts/new">
           <Button>{activeWorkout ? 'Resume Workout' : 'Start Workout'}</Button>
         </Link>

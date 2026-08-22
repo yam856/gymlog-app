@@ -2,7 +2,7 @@
  * Workout Detail page (Task 3.2) - read-only summary of a past session.
  * Server component; renders 404 for unknown/unowned workout ids.
  */
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/db';
@@ -13,9 +13,14 @@ import { formatDate, calculateVolume } from '@/lib/utils';
 import { computeDurationMinutes } from '@/lib/analytics';
 import type { EquipmentType, MuscleGroup } from '@/types';
 
+export const dynamic = 'force-dynamic';
+
 export default async function WorkoutDetailPage({ params }: { params: { workoutId: string } }) {
   const session = await getServerSession(authOptions);
-  const userId = (session!.user as { id: string }).id;
+  if (!session?.user) {
+    redirect('/login');
+  }
+  const userId = (session.user as { id: string }).id;
 
   const workout = await prisma.workout.findFirst({
     where: { id: params.workoutId, userId },

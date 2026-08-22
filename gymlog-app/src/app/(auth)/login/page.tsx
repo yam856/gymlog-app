@@ -8,6 +8,8 @@ import { Button, Input, Card } from '@/components/ui';
 import { validateLoginInput } from '@/lib/validation';
 import { useToast } from '@/components/ui/Toast';
 
+export const dynamic = 'force-dynamic';
+
 export default function LoginPage() {
   const router = useRouter();
   const { showToast } = useToast();

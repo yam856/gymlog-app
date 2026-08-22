@@ -36,7 +36,7 @@ export default function RegisterPage() {
         return;
       }
 
-      router.push('/dashboard');
+      router.push('/onboarding');
       router.refresh();
     } catch (error) {
       const message = error instanceof ApiError ? error.message : 'Registration failed. Please try again.';
