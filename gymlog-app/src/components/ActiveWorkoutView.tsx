@@ -154,30 +154,37 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
     }
   };
 
-  const handleAddExerciseClick = async (
+  const handleAddExercise = async (
     exerciseId: string,
     exerciseName: string,
     imageUrl?: string | null,
     muscleGroup?: string | null
   ) => {
     if (!workout) return;
-    if (propOnAddExercise) {
-      await propOnAddExercise(exerciseId, exerciseName, imageUrl, muscleGroup);
-    } else {
-      const workoutExerciseId = `we_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-      storeAddExercise(workoutExerciseId, exerciseId, exerciseName, imageUrl, muscleGroup);
-      storeAddSet(workoutExerciseId);
+    try {
+      if (propOnAddExercise) {
+        await propOnAddExercise(exerciseId, exerciseName, imageUrl, muscleGroup);
+      } else {
+        const workoutExerciseId = `we_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+        storeAddExercise(workoutExerciseId, exerciseId, exerciseName, imageUrl, muscleGroup);
+        storeAddSet(workoutExerciseId);
+      }
+    } catch (error) {
+      console.error('Failed to add exercise:', error);
+    } finally {
+      setIsPickerOpen(false);
+      setSearchQuery('');
+      setCustomExerciseName('');
     }
-    setIsPickerOpen(false);
-    setSearchQuery('');
-    setCustomExerciseName('');
   };
+
+  const handleAddExerciseClick = handleAddExercise;
 
   const handleAddCustomExercise = async () => {
     if (!customExerciseName.trim() || !workout) return;
     const name = customExerciseName.trim();
     const customId = `custom_${Date.now()}`;
-    await handleAddExerciseClick(customId, name);
+    await handleAddExercise(customId, name);
   };
 
   const handleRemoveExercise = (workoutExerciseId: string) => {
@@ -633,7 +640,7 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
                 <button
                   key={ex.id}
                   type="button"
-                  onClick={() => handleAddExerciseClick(ex.id, ex.name, ex.imageUrl, ex.muscleGroup)}
+                  onClick={() => handleAddExercise(ex.id, ex.name, ex.imageUrl, ex.muscleGroup)}
                   className="w-full flex items-center justify-between p-2 text-left hover:bg-brand-50 rounded-lg transition-colors"
                 >
                   <div className="flex items-center gap-2.5">

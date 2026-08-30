@@ -19,7 +19,7 @@ import type { LastPerformance, SuggestedExercise, WorkoutSuggestionResponse } fr
 
 export interface SuggestedSessionProps {
   /** Adds one suggested exercise to the active workout. */
-  onAddExercise: (exercise: { id: string; name: string }) => Promise<void>;
+  onAddExercise: (exercise: { id: string; name: string; exerciseId: string; exerciseName: string }) => Promise<void>;
   /** Called once per suggestion so the parent can cache its history for pre-fill. */
   onPrimeHistory?: (exerciseId: string, lastPerformance: LastPerformance | null) => void;
   /** Exercise ids already present in the workout — filtered out of the plan. */
@@ -78,7 +78,12 @@ export function SuggestedSession({
   async function handleAdd(exercise: SuggestedExercise) {
     setAddingId(exercise.exerciseId);
     try {
-      await onAddExercise({ id: exercise.exerciseId, name: exercise.name });
+      await onAddExercise({
+        id: exercise.exerciseId,
+        name: exercise.name,
+        exerciseId: exercise.exerciseId,
+        exerciseName: exercise.name
+      });
       setAdded((prev) => [...prev, exercise.exerciseId]);
     } finally {
       setAddingId(null);
@@ -91,7 +96,12 @@ export function SuggestedSession({
     try {
       for (const exercise of remaining) {
         // Sequential: the server assigns `order` from the current count.
-        await onAddExercise({ id: exercise.exerciseId, name: exercise.name });
+        await onAddExercise({
+          id: exercise.exerciseId,
+          name: exercise.name,
+          exerciseId: exercise.exerciseId,
+          exerciseName: exercise.name
+        });
         setAdded((prev) => [...prev, exercise.exerciseId]);
       }
       setIsDismissed(true);

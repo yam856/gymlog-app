@@ -81,22 +81,23 @@ export default function ActiveWorkoutPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  async function handleSelectExercise(exercise: Exercise) {
+  async function handleAddExercise(exercise: { id: string; name: string; exerciseId?: string; exerciseName?: string } | Exercise) {
     if (!activeWorkout) return;
+    const exId = 'exerciseId' in exercise && exercise.exerciseId ? exercise.exerciseId : exercise.id;
+    const exName = 'exerciseName' in exercise && exercise.exerciseName ? exercise.exerciseName : exercise.name;
     try {
-      await addExercise(activeWorkout.id, exercise.id, exercise.name);
+      await addExercise(activeWorkout.id, exId, exName);
     } catch {
-      showToast({ message: 'Failed to add exercise.', variant: 'error' });
+      showToast({ message: `Failed to add ${exName || 'exercise'}.`, variant: 'error' });
     }
   }
 
-  async function handleAddSuggested(exercise: { id: string; name: string }) {
-    if (!activeWorkout) return;
-    try {
-      await addExercise(activeWorkout.id, exercise.id, exercise.name);
-    } catch {
-      showToast({ message: `Failed to add ${exercise.name}.`, variant: 'error' });
-    }
+  async function handleSelectExercise(exercise: Exercise) {
+    await handleAddExercise(exercise);
+  }
+
+  async function handleAddSuggested(exercise: { id: string; name: string; exerciseId?: string; exerciseName?: string }) {
+    await handleAddExercise(exercise);
   }
 
   async function handleLogSet(
