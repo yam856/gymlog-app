@@ -48,8 +48,9 @@ export function SuggestedSession({
   useEffect(() => {
     let isCancelled = false;
 
+    // Always fetch fresh/dynamic suggestion to reflect latest user preferences
     api
-      .get<WorkoutSuggestionResponse>('/api/workouts/suggestion')
+      .get<WorkoutSuggestionResponse>('/api/workouts/suggestion', { cache: 'no-store' })
       .then((response) => {
         if (isCancelled) return;
         setSuggestion(response);

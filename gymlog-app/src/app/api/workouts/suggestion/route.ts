@@ -1,15 +1,3 @@
-/**
- * GET /api/workouts/suggestion — Feature 2: Automated Session Builder.
- *
- * Reads user preferences (workoutSplit, daysPerWeek, fitnessGoal, height, weight)
- * saved during onboarding and dynamically determines the next suggested workout session
- * based on the chosen split (UPPER_LOWER, PUSH_PULL, PPL, FULL_BODY) considering recent completed workouts.
- * Adjusts exercise selection and rep ranges according to fitnessGoal.
- * Each suggestion carries the user's most recent performance so logging inputs can pre-fill.
- *
- * Query params:
- *   size — number of exercises to suggest (1..10, default 5)
- */
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
@@ -29,6 +17,9 @@ import {
 import { summarizeLastPerformance } from '@/lib/history';
 import type { MuscleGroup, SuggestedExercise, WorkoutSuggestionResponse } from '@/types';
 import type { WorkoutSplit } from '@/types/user';
+
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
 
 export async function GET(request: NextRequest) {
   const session = await getServerSession(authOptions);
@@ -77,7 +68,7 @@ export async function GET(request: NextRequest) {
   const fitnessGoal = user?.fitnessGoal || 'hypertrophy';
 
   // --- Where are we in the split this week? -------------------------------
-  const sessionsThisWeek = completedWorkouts
+  const sessionsThisWeek = (completedWorkouts || [])
     .filter((workout) => workout.startedAt >= weekStart)
     .map((workout) => ({
       startedAt: workout.startedAt,
@@ -88,15 +79,21 @@ export async function GET(request: NextRequest) {
     }));
 
   // Dynamically determine the next pattern based on chosen split & completed sessions
-  const pattern = suggestNextPattern(sessionsThisWeek, workoutSplit);
+  let pattern = suggestNextPattern(sessionsThisWeek, workoutSplit);
+
+  // Strictly enforce UPPER_LOWER preference: pattern MUST be 'upper' or 'lower'
+  if (workoutSplit === 'UPPER_LOWER' && pattern !== 'upper' && pattern !== 'lower') {
+    pattern = 'upper';
+  }
+
   const patternsTrainedThisWeek = Array.from(
     new Set(sessionsThisWeek.map((s) => s.pattern).filter(Boolean))
   ) as MovementPattern[];
 
   // --- Familiarity signal across the user's whole history -----------------
   const usageByExercise = new Map<string, ExerciseUsageStat>();
-  for (const workout of completedWorkouts) {
-    for (const we of workout.workoutExercises) {
+  for (const workout of (completedWorkouts || [])) {
+    for (const we of (workout.workoutExercises || [])) {
       const existing = usageByExercise.get(we.exerciseId);
       if (existing) {
         existing.timesPerformed += 1;
@@ -113,7 +110,7 @@ export async function GET(request: NextRequest) {
   // Build suggested plan incorporating fitnessGoal and split choice
   const plan = buildSuggestedPlan({
     pattern,
-    catalog: catalog as PlanCandidateExercise[],
+    catalog: (catalog || []) as PlanCandidateExercise[],
     usage: Array.from(usageByExercise.values()),
     excludeExerciseIds: inProgressWorkout?.workoutExercises.map((we) => we.exerciseId) ?? [],
     targetCount: size,
@@ -183,5 +180,9 @@ export async function GET(request: NextRequest) {
     }
   };
 
-  return NextResponse.json(response);
+  return NextResponse.json(response, {
+    headers: {
+      'Cache-Control': 'no-store, max-age=0, must-revalidate',
+    },
+  });
 }

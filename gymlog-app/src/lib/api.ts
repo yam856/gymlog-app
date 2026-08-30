@@ -15,6 +15,7 @@ export class ApiError extends Error {
 
 async function request<T>(url: string, options?: RequestInit): Promise<T> {
   const response = await fetch(url, {
+    cache: 'no-store',
     ...options,
     headers: {
       'Content-Type': 'application/json',
@@ -41,10 +42,12 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
 }
 
 export const api = {
-  get: <T>(url: string) => request<T>(url, { method: 'GET' }),
-  post: <T>(url: string, body?: unknown) =>
-    request<T>(url, { method: 'POST', body: body ? JSON.stringify(body) : undefined }),
-  patch: <T>(url: string, body?: unknown) =>
-    request<T>(url, { method: 'PATCH', body: body ? JSON.stringify(body) : undefined }),
-  delete: <T>(url: string) => request<T>(url, { method: 'DELETE' })
+  get: <T>(url: string, options?: RequestInit) =>
+    request<T>(url, { method: 'GET', cache: 'no-store', ...options }),
+  post: <T>(url: string, body?: unknown, options?: RequestInit) =>
+    request<T>(url, { method: 'POST', body: body ? JSON.stringify(body) : undefined, ...options }),
+  patch: <T>(url: string, body?: unknown, options?: RequestInit) =>
+    request<T>(url, { method: 'PATCH', body: body ? JSON.stringify(body) : undefined, ...options }),
+  delete: <T>(url: string, options?: RequestInit) =>
+    request<T>(url, { method: 'DELETE', ...options })
 };
